@@ -305,6 +305,8 @@
     // centre (x of width, y of height), radius (of width), and the darker inner
     // disc that forms the crescent (offset and radius in moon radii).
     const MOON = { x: 0.906, y: 0.176, radius: 0.055, shadowX: 0.27, shadowY: -0.24, shadowRadius: 0.72 };
+    // How far around the moon (in moon radii) must stay on screen when cropping.
+    const MOON_KEEP_VISIBLE = 1.6;
     const MOON_COLOR = [250, 240, 176];
     const SUN_COLOR = [255, 184, 62];
     // Sunrise light: starts warm and low at the hills' horizon (fractions of
@@ -772,8 +774,17 @@
       const scale = Math.max(width / painting.naturalWidth, height / painting.naturalHeight);
       const drawWidth = painting.naturalWidth * scale;
       const drawHeight = painting.naturalHeight * scale;
+      // Fill the screen; when the sides are cropped (phone width), show as much
+      // of the centre as possible while the whole moon and its painted halo
+      // stay on screen, because the moon turns into the sun in the morning.
+      const moonLeft = (MOON.x - MOON.radius * MOON_KEEP_VISIBLE) * drawWidth;
+      const moonRight = (MOON.x + MOON.radius * MOON_KEEP_VISIBLE) * drawWidth;
+      let x = (width - drawWidth) / 2;
+      x = Math.min(x, width - moonRight);
+      x = Math.max(x, -moonLeft);
+      x = clamp(x, width - drawWidth, 0);
       return {
-        x: width - drawWidth,
+        x,
         y: 0,
         width: drawWidth,
         height: drawHeight
