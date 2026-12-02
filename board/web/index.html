@@ -253,6 +253,8 @@
     const pressureGlow = document.querySelector("#pressure-glow");
     const credits = document.querySelector("#credits");
     const painting = new Image();
+    const revealCanvas = document.createElement("canvas");
+    const revealContext = revealCanvas.getContext("2d");
     const encoder = new TextEncoder();
 
     let imageReady = false;
@@ -461,20 +463,30 @@
       context.restore();
     }
 
-    function drawRevealRegion(layout, alpha, filter, points, shiftX = 0) {
+    function drawMaskedImageLayer(layout, filter, shiftX, alpha, pixelRatio, width, height, maskStartY, maskEndY, startAlpha, endAlpha) {
       if (alpha <= 0) return;
+      revealContext.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+      revealContext.clearRect(0, 0, width, height);
+      revealContext.save();
+      revealContext.filter = filter;
+      revealContext.drawImage(
+        painting,
+        layout.x + shiftX,
+        layout.y,
+        layout.width,
+        layout.height
+      );
+      revealContext.globalCompositeOperation = "destination-in";
+      const mask = revealContext.createLinearGradient(0, maskStartY, 0, maskEndY);
+      mask.addColorStop(0, `rgba(0, 0, 0, ${startAlpha})`);
+      mask.addColorStop(1, `rgba(0, 0, 0, ${endAlpha})`);
+      revealContext.fillStyle = mask;
+      revealContext.fillRect(0, 0, width, height);
+      revealContext.restore();
+
       context.save();
-      context.beginPath();
-      points.forEach(([x, y], index) => {
-        const pointX = layout.x + layout.width * x;
-        const pointY = layout.y + layout.height * y;
-        if (index === 0) context.moveTo(pointX, pointY);
-        else context.lineTo(pointX, pointY);
-      });
-      context.closePath();
-      context.clip();
       context.globalAlpha = alpha;
-      drawImageLayer(layout, filter, shiftX);
+      context.drawImage(revealCanvas, 0, 0, width, height);
       context.restore();
     }
 
@@ -562,6 +574,10 @@
         canvas.width = targetWidth;
         canvas.height = targetHeight;
       }
+      if (revealCanvas.width !== targetWidth || revealCanvas.height !== targetHeight) {
+        revealCanvas.width = targetWidth;
+        revealCanvas.height = targetHeight;
+      }
 
       context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
       context.clearRect(0, 0, width, height);
@@ -581,29 +597,38 @@
       const baseFilter = `brightness(${pressureFault ? 0.30 : 0.10})${pressureFault ? " grayscale(1) contrast(1.35)" : ""}`;
       drawImageLayer(layout, baseFilter);
 
-      drawRevealRegion(
+      const revealFeather = height * 0.32;
+      const revealEdge = height + revealFeather - progress * (height + revealFeather * 2);
+      drawMaskedImageLayer(
         layout,
-        smoothstep(0, 0.36, progress),
         filter,
-        [[0.35, 0.78], [0.98, 0.76], [1, 1], [0.36, 1]]
-      );
-      drawRevealRegion(
-        layout,
-        smoothstep(0.24, 0.68, progress),
-        filter,
-        [[0.16, 0.63], [1, 0.60], [1, 1], [0.16, 1]]
+        0,
+        1,
+        pixelRatio,
+        width,
+        height,
+        revealEdge - revealFeather,
+        revealEdge,
+        0,
+        1
       );
 
       const fullLitElapsed = fullBrightnessStartedAt === null ? 0 : now - fullBrightnessStartedAt;
       const drift = mode === "night" && fullBrightnessStartedAt !== null
         ? Math.sin(fullLitElapsed / 5000) * 10
         : 0;
-      drawRevealRegion(
+      drawMaskedImageLayer(
         layout,
-        smoothstep(0.52, 1, progress),
         filter,
-        [[0, 0], [1, 0], [1, 0.68], [0, 0.72]],
-        drift
+        drift,
+        smoothstep(0.52, 1, progress),
+        pixelRatio,
+        width,
+        height,
+        height * 0.64,
+        height * 0.78,
+        1,
+        0
       );
 
       drawTwinkles(layout, now);
