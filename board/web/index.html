@@ -436,10 +436,7 @@
     }
 
     function imagePlacement(width, height) {
-      const phoneLayout = window.matchMedia("(max-width: 600px)").matches;
-      const scale = phoneLayout
-        ? Math.max(width / painting.naturalWidth, height / painting.naturalHeight)
-        : Math.min(width / painting.naturalWidth, height / painting.naturalHeight);
+      const scale = Math.max(width / painting.naturalWidth, height / painting.naturalHeight);
       const drawWidth = painting.naturalWidth * scale;
       const drawHeight = painting.naturalHeight * scale;
       return {
