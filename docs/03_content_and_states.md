@@ -43,6 +43,7 @@ Typography: **Inria Serif** for all interface text.
 - If shown, render pressure feedback as a soft glow that grows with pressure; never display pressure numbers or a numbered bar.
 - Keep painting at its current brightness.
 - Before night mode, below 500, dim if currently above 10%.
+- Once back at 10% after a press, the idle reset (state 10) applies.
 
 ### 4. Light press
 
@@ -77,7 +78,7 @@ Typography: **Inria Serif** for all interface text.
 
 - After 10 s below 500: remove all stars and fade the screen to black over 5 s.
 - Pressing again (500 or more) during the fade, or within 10 s after it is fully black, goes straight back to night mode; the black lifts in 1 s. The start screen is not shown again. Morning then follows after 18 s more of holding.
-- No press for more than 10 s after it is fully black: reset to the normal dark start at 10% brightness.
+- Once fully black, the idle reset (state 10) applies.
 - The board LED fades out with the screen.
 
 ### 7. Ending (SUNRISE → MORNING_HOLD → CREDITS → RESET)
@@ -93,7 +94,7 @@ Each state has its own start time and the next state starts only when the curren
 
 - Below 500 during SUNRISE or MORNING_HOLD: pause the state where it is and fade the screen (and the board LED) toward black over 5 s.
 - 500 or more again while fading or dark: the black lifts in 1 s and the same state continues from where it paused (SUNRISE continues the sunrise; MORNING_HOLD shows the full morning again).
-- Fully dark and no press for 10 s: reset to the dark start at 10% brightness.
+- Once fully dark, the idle reset (state 10) applies.
 - Letting go during CREDITS does not stop them.
 
 ### 8. Image failure
@@ -107,3 +108,10 @@ Each state has its own start time and the next state starts only when the curren
 - When pressure remains at or above 4000 for 30 continuous seconds, switch to a pencil-sketch treatment.
 - Show "The painting is unfinished. Check the sensor."
 - Return to normal immediately once pressure falls below 4000.
+
+### 10. Idle reset
+
+- Applies everywhere: whenever the screen has faded to dark — lighting back at 10% after letting go, fully black in night mode, or fully black during SUNRISE or MORNING_HOLD — a 10 s idle timer starts.
+- Pressure below 500 for the whole 10 s: reset to the dark screen shown right after Connect — 10% brightness, no stars, no night mode, no morning progress, all timers cleared, LED off. The console logs `IDLE RESET`.
+- The board stays connected; the start screen and **Connect** button are not shown again.
+- Pressure of 500 or more before the 10 s end cancels the timer, and the piece continues as in the states above.

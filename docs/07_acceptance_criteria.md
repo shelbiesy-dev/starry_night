@@ -35,7 +35,7 @@
 - [ ] In night mode, letting go for less than 10 s changes nothing.
 - [ ] In night mode, 10 s below 500 removes all stars and fades the screen to black over 5 s.
 - [ ] Pressing (500 or more) during that fade, or within 10 s after it is fully black, returns straight to night mode, not to the dark start screen.
-- [ ] More than 10 s fully black without a press resets to the normal dark start at 10% brightness.
+- [ ] More than 10 s fully black without a press triggers the idle reset.
 - [ ] The board LED blinks once when stars appear and twice for a shooting star.
 - [ ] Holding fully lit for 30 s starts morning.
 - [ ] SUNRISE lasts 15 s: the moon turns into the sun while the whole painting changes into morning light.
@@ -45,10 +45,20 @@
 - [ ] When the sun is complete, the buzzer dings once and the full morning painting stays completely still for 10 s (no colour change, no fading, no credits).
 - [ ] The credits then stay fully visible for 10 s, then fade out over 2 s.
 - [ ] Letting go during SUNRISE or MORNING_HOLD fades the screen toward black over 5 s; pressing again lifts it in 1 s and continues the same step from where it paused.
-- [ ] Fully dark during SUNRISE or MORNING_HOLD with no press for 10 s resets to the dark start (10% brightness).
+- [ ] Fully dark during SUNRISE or MORNING_HOLD with no press for 10 s triggers the idle reset.
 - [ ] Letting go during the credits does not stop them.
 - [ ] The Chrome console logs each ending state change with its timing: SUNRISE, MORNING_HOLD (15 s later), CREDITS (10 s later), RESET (10 s later).
 - [ ] The experience fades to black and resets without reload.
+
+## Idle reset
+
+- [ ] After letting go while lighting up, once brightness is back at 10%, 10 s below 500 triggers the idle reset.
+- [ ] The idle reset also triggers after 10 s fully black in night mode, in SUNRISE and in MORNING_HOLD.
+- [ ] The idle reset returns to the dark screen shown right after Connect: 10% brightness, no stars, no night mode, no morning progress, LED off.
+- [ ] The board stays connected; the start screen and Connect button do not appear again.
+- [ ] The Chrome console logs `IDLE RESET` when it happens.
+- [ ] Pressing 500 or more before the 10 s end cancels the reset and the piece continues as before.
+- [ ] The untouched dark start right after Connect does not reset itself.
 
 ## Errors
 

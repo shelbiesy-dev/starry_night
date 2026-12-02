@@ -274,7 +274,7 @@
     const MORNING_AFTER_MS = 30000;
     const LET_GO_DELAY_MS = 10000;
     const LET_GO_FADE_MS = 5000;
-    const DARK_WAIT_MS = 10000;
+    const IDLE_RESET_MS = 10000;
     const BLACK_LIFT_MS = 1000;
     const STAR_BASE_RADIUS = 2;
     const STAR_BASE_GLOW = 12;
@@ -401,7 +401,12 @@
     let endingStartedAt = 0;
     let endingStateStartedAt = 0;
     let endingPausedAt = null;
-    let endingDarkSince = null;
+    // Idle reset: once the screen has faded to dark (lighting back at 10%, or
+    // fully black in night mode, sunrise or morning), pressure below 500 for
+    // IDLE_RESET_MS resets everything to the dark screen shown after Connect.
+    // idleArmed is set by a press, so the plain dark start never resets itself.
+    let idleArmed = false;
+    let idleDarkSince = null;
     let morningClockStartedAt = null;
     let releaseStartedAt = null;
     let blackLevel = 0;
@@ -606,7 +611,13 @@
       blackLevel = 0;
       endingState = null;
       endingPausedAt = null;
-      endingDarkSince = null;
+      idleArmed = false;
+      idleDarkSince = null;
+      hardPressStartedAt = 0;
+      lastShootingStarAt = 0;
+      activeLedBlink = null;
+      ledBlinkQueue.length = 0;
+      skyFlowAmount = 0;
       clearSkyStars();
     }
 
@@ -640,7 +651,6 @@
       modeStartedAt = now;
       endingStartedAt = now;
       endingState = null;
-      endingDarkSince = null;
       setEndingState("SUNRISE", now);
     }
 
@@ -654,14 +664,6 @@
           console.log(`[ending] let go in ${endingState} at ${seconds(endingStateElapsed(now))} — fading to dark`);
         }
         blackLevel = Math.min(1, blackLevel + delta / LET_GO_FADE_MS);
-        if (blackLevel >= 1 && endingDarkSince === null) {
-          endingDarkSince = now;
-          console.log(`[ending] fully dark in ${endingState} — reset in ${seconds(DARK_WAIT_MS)} unless pressed`);
-        }
-        if (endingDarkSince !== null && now - endingDarkSince >= DARK_WAIT_MS) {
-          console.log(`[ending] no press for ${seconds(DARK_WAIT_MS)} in the dark — reset to the dark start`);
-          resetToDarkStart(now);
-        }
         return;
       }
 
@@ -669,7 +671,6 @@
         // Pressed again: continue this state from where it was frozen.
         endingStateStartedAt += now - endingPausedAt;
         endingPausedAt = null;
-        endingDarkSince = null;
         console.log(`[ending] pressed again — back to ${endingState} at ${seconds(endingStateElapsed(now))}`);
       }
       blackLevel = Math.max(0, blackLevel - delta / BLACK_LIFT_MS);
@@ -680,6 +681,35 @@
         setEndingState(next, now);
       } else {
         console.log(`[ending] done at ${seconds(now - endingStartedAt)} — reset to the dark start`);
+        resetToDarkStart(now);
+      }
+    }
+
+    function isScreenDark() {
+      if (mode === "lighting") return brightness <= 10;
+      if (mode === "letGo") return blackLevel >= 1;
+      if (mode === "ending") return endingPausedAt !== null && blackLevel >= 1;
+      return false;
+    }
+
+    // One rule everywhere: after the screen has faded to dark, 10 s below 500
+    // resets to the dark start. A press of 500 or more cancels the timer.
+    function updateIdleReset(now, pressed) {
+      if (pressed) {
+        idleArmed = true;
+        idleDarkSince = null;
+        return;
+      }
+      if (!idleArmed || !isScreenDark()) {
+        idleDarkSince = null;
+        return;
+      }
+      if (idleDarkSince === null) {
+        idleDarkSince = now;
+        return;
+      }
+      if (now - idleDarkSince >= IDLE_RESET_MS) {
+        console.log("IDLE RESET");
         resetToDarkStart(now);
       }
     }
@@ -736,8 +766,6 @@
       } else if (mode === "letGo") {
         if (pressed) {
           returnToNightMode(now);
-        } else if (now - modeStartedAt >= LET_GO_FADE_MS + DARK_WAIT_MS) {
-          resetToDarkStart(now);
         }
       } else if (mode === "ending") {
         updateEnding(now, delta, pressed);
@@ -748,6 +776,8 @@
       } else if (mode !== "ending") {
         blackLevel = Math.max(0, blackLevel - delta / BLACK_LIFT_MS);
       }
+
+      updateIdleReset(now, pressed);
 
       const hardPressDown = fresh && pressure >= HARD_PRESS_THRESHOLD;
       if (hardPressDown && !hardPressWasDown) hardPressStartedAt = now;

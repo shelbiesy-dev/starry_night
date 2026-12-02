@@ -36,7 +36,7 @@ The board reports the inverted pressure value from 0 to 4095.
 1. Pressure below 500 for less than 10 s: nothing changes.
 2. Pressure below 500 for 10 s: remove all stars and fade the screen (and the LED) to black over 5 s.
 3. Pressure of 500 or more during the fade, or within 10 s after the screen is fully black: go straight back to night mode — the navy sky with the painting, ready for stars. The black lifts in 1 s. The dark start screen is not shown. Morning then follows after 18 s more of holding.
-4. No press for more than 10 s after the screen is fully black: reset to the normal dark start at 10% brightness.
+4. Once the screen is fully black, the idle reset applies (see "Idle reset").
 
 ## Ending sequence
 
@@ -51,8 +51,16 @@ At 30 continuous seconds at full brightness, the ending runs as one state machin
 
 1. Pressure below 500 during SUNRISE or MORNING_HOLD: pause the state and fade the screen (and LED) toward black over 5 s.
 2. Pressure of 500 or more while fading or dark: the black lifts in 1 s and the same state continues from where it paused.
-3. Fully dark and no press for 10 s: reset to the dark start at 10% brightness.
+3. Once the screen is fully dark, the idle reset applies (see "Idle reset").
 4. Letting go during CREDITS does not stop them.
+
+## Idle reset
+
+One rule for the whole piece:
+
+1. Whenever the screen has faded to dark — letting go while lighting up until brightness is back at 10%, fully black in night mode, or fully black during SUNRISE or MORNING_HOLD — start a 10 s idle timer.
+2. Pressure below 500 for those 10 s: reset everything to the dark screen shown right after Connect — 10% brightness, no stars, no night mode, no morning progress, all timers cleared, LED off — and log `IDLE RESET` to the console. The board stays connected; the start screen and Connect button are not shown again.
+3. Pressure of 500 or more before the 10 s end: cancel the idle timer and continue as described above.
 
 ## Error recovery
 
