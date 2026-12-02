@@ -307,6 +307,12 @@
     const MOON = { x: 0.906, y: 0.176, radius: 0.055, shadowX: 0.27, shadowY: -0.24, shadowRadius: 0.72 };
     const MOON_COLOR = [250, 240, 176];
     const SUN_COLOR = [255, 184, 62];
+    // Sunrise light: starts warm and low at the hills' horizon (fractions of
+    // the painting) and rises into the sky; colours from low to high.
+    const SUNRISE_LIGHT = { glowX: 0.8, horizonY: 0.58 };
+    const DAWN_GOLD = [255, 172, 78];
+    const DAWN_PEACH = [255, 192, 148];
+    const DAWN_HIGH = [248, 212, 188];
     // Sky flow: once fully lit, the sky's brushstrokes slide a few pixels
     // back and forth along the swirls, as a slow wave travelling left to right.
     // The cypress, the hills and the village are masked out and stay still.
@@ -1428,11 +1434,71 @@
       context.restore();
     }
 
-    function drawMorning(layout, progress, pixelRatio) {
+    function drawSunriseLight(layout, progress) {
+      if (progress <= 0) return;
+      const width = canvas.clientWidth;
+      const height = canvas.clientHeight;
+      const horizonY = layout.y + layout.height * SUNRISE_LIGHT.horizonY;
+      const skyHeight = horizonY - layout.y;
+      const feather = layout.height * 0.22;
+
+      // The light starts as a low band on the hills and its upper edge (the
+      // front) climbs into the sky until the whole sky is reached.
+      const rise = smoothstep(0, 0.9, progress);
+      const strength = smoothstep(0, 0.55, progress);
+      const frontY = horizonY - layout.height * 0.06 - rise * (skyHeight + feather);
+      const top = Math.min(layout.y, frontY) - feather;
+      const bottom = layout.y + layout.height;
+
+      // Warm colour by height: gold at the horizon, peach above, pale peach high
+      // up; strongest near the horizon, lighter on the land below it.
+      function warmGradient(alphaScale) {
+        const gradient = context.createLinearGradient(0, top, 0, bottom);
+        const steps = 16;
+        for (let i = 0; i <= steps; i += 1) {
+          const y = top + ((bottom - top) * i) / steps;
+          const reach = smoothstep(frontY - feather, frontY + feather, y);
+          const up = clamp((horizonY - y) / skyHeight, 0, 1);
+          const color = up < 0.5
+            ? mixColor(DAWN_GOLD, DAWN_PEACH, up * 2)
+            : mixColor(DAWN_PEACH, DAWN_HIGH, (up - 0.5) * 2);
+          const place = y > horizonY ? 0.45 : 1 - up * 0.3;
+          const alpha = reach * strength * place * alphaScale;
+          gradient.addColorStop(i / steps, `rgb(${color[0]} ${color[1]} ${color[2]} / ${alpha.toFixed(3)})`);
+        }
+        return gradient;
+      }
+
       context.save();
-      context.fillStyle = `rgba(230, 155, 67, ${0.08 + progress * 0.26})`;
-      context.fillRect(0, 0, canvas.clientWidth, canvas.clientHeight);
+      // Blues turn warm: "color" changes only hue, so each stroke's light and
+      // dark (the brushwork) stays as painted.
+      context.globalCompositeOperation = "color";
+      context.fillStyle = warmGradient(0.5);
+      context.fillRect(0, 0, width, height);
+      // Soft-light lifts the dark night colours toward morning, texture kept.
+      context.globalCompositeOperation = "soft-light";
+      context.fillStyle = warmGradient(0.7);
+      context.fillRect(0, 0, width, height);
+
+      // Warm glow sitting on the hills below the sun, widening as it rises.
+      const glowX = layout.x + layout.width * SUNRISE_LIGHT.glowX;
+      const glowRadius = layout.width * (0.2 + 0.6 * rise);
+      context.globalCompositeOperation = "screen";
+      context.translate(glowX, horizonY);
+      context.scale(1, 0.55);
+      const glow = context.createRadialGradient(0, 0, 0, 0, 0, glowRadius);
+      glow.addColorStop(0, `rgb(${DAWN_GOLD.join(" ")} / ${(0.34 * strength).toFixed(3)})`);
+      glow.addColorStop(0.4, `rgb(${DAWN_PEACH.join(" ")} / ${(0.14 * strength).toFixed(3)})`);
+      glow.addColorStop(1, `rgb(${DAWN_PEACH.join(" ")} / 0)`);
+      context.fillStyle = glow;
+      context.beginPath();
+      context.arc(0, 0, glowRadius, 0, Math.PI * 2);
+      context.fill();
       context.restore();
+    }
+
+    function drawMorning(layout, progress, pixelRatio) {
+      drawSunriseLight(layout, progress);
       drawMoonToSun(layout, progress, pixelRatio);
     }
 

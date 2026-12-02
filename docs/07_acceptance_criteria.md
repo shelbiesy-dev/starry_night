@@ -39,6 +39,7 @@
 - [ ] The board LED blinks once when stars appear and twice for a shooting star.
 - [ ] Holding fully lit for 30 s starts morning.
 - [ ] SUNRISE lasts 15 s: the moon turns into the sun while the whole painting changes into morning light.
+- [ ] The morning light is not a flat orange layer: it starts warm and low at the hills, slowly spreads up into the sky, the blues turn into soft gold and peach, and the brushstrokes stay visible.
 - [ ] During it, the crescent moon in the top-right turns into the sun in one smooth change: the dark part fills in to a full round disc, the colour goes from pale yellow to warm gold, and the glow grows larger and softer. No image visibly switches to another.
 - [ ] The painting's brushstroke texture stays visible around and through the moon/sun.
 - [ ] When the sun is complete, the buzzer dings once and the full morning painting stays completely still for 10 s (no colour change, no fading, no credits).

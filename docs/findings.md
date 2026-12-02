@@ -5,7 +5,7 @@
 1. [X] Keep the start screen on every page load; after a prior permission, Connect should open the allowed board without showing the port picker.
 2. [X] The first screen does not match my Figma start screen (docs/design/screen-1-start.png).
 3. [ ] At phone width, the moon is cut off. The moon must be visible, because it turns into the sun in the morning.
-4. [ ] The morning looks like a flat orange layer on top of the painting. It should look like real sunrise light, warm and gradual.
+4. [X] The morning looks like a flat orange layer on top of the painting. It should look like real sunrise light, warm and gradual.
 5. [X] While the painting lights up, there is a hard line across the screen, like the picture is split in two. It should fade in smoothly from the bottom, with no line.
 6. [X] There are too few twinkles when I press hard.
 7. [X] The twinkles always appear in the same places. They should appear in random places each time I press, then fade away.
