@@ -62,7 +62,7 @@ Typography: **Inria Serif** for all interface text.
 ### 6. Fully lit
 
 - One completion ding.
-- Sky drift begins at approximately 2 px/s.
+- Sky flow begins: the sky's brushstrokes shift a few pixels along the swirls at about 2 px/s, as if the clouds are slowly flowing; the village, hills and cypress tree stay still.
 - A new press at or above 2500, after the navy layer is fully in (night mode), creates stars.
 - Hold full brightness for 30 s to enter morning.
 

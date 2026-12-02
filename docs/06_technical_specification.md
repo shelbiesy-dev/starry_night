@@ -57,13 +57,13 @@ The pressure module uses active-high behavior in the opposite direction from use
 - Ending state machine (`ENDING_DURATIONS_MS`): SUNRISE 15 s → MORNING_HOLD 10 s (ding on entry) → CREDITS 10 s → RESET 2 s. Each state stores its own start time from `performance.now()`; the next state starts only when the current state's elapsed time reaches its duration. No `setTimeout`/`setInterval` or CSS animation drives the ending; the credits' only CSS is a 350 ms opacity transition when they appear.
 - Let go in SUNRISE or MORNING_HOLD: the state's clock is frozen (its start time is shifted by the paused time on resume), black fades in over 5 s and lifts in 1 s on a new press; 10 s fully dark without a press resets to the 10% dark start. CREDITS and RESET ignore pressure.
 - Every state change, let-go, return and reset is logged to the console as `[ending] …` with seconds.
-- Sky drift: 2 px/s.
+- Sky flow (`SKY_FLOW`): brushstrokes shift up to 6 painting px (of 1920 × 1520) along the swirl direction, as a sine wave with a 10 s period travelling left to right (peak about 2 px/s on screen). It eases in over 2.5 s after full brightness and eases out over 2.5 s when the ending starts or the painting is no longer fully lit.
 
 ## Rendering model
 
 - The original artwork is a source image, not a generated substitute.
 - Brightness and reveal masks should be composited over the painting.
-- The sky drift is a small continuous image or layer transform.
+- The sky flow is a mesh warp of the sky only. A swirl direction field (`SKY_FLOW_SWIRLS`: the large swirl, the small swirl, the moon and some star halos, plus a gentle left-to-right wind) is multiplied by a soft mask that is zero over the cypress, the hills, the church spire and the village (`SKY_FLOW_STILL_SHAPES`). A 64-device-pixel triangle mesh over the sky moves each corner along that field, and each triangle is drawn with the matching affine stretch of the painting. Each new warped picture is drawn over 6 frames into a spare buffer and cross-faded in over 100 ms, so the motion stays smooth and each frame does only a small share of the work. It uses the 2D canvas only, so it also works when the page is opened from a file.
 - Morning is a separate timed color and moon-to-sun treatment, drawn over the painted crescent at (0.906, 0.176) of the painting, radius 0.055 of its width. The crescent is a disc minus a darker inner disc (offset +0.27, −0.24 radii, radius 0.72 radii). Over the 15 s SUNRISE the inner disc shrinks and fades until the disc is full, the colour moves from pale yellow `rgb(250, 240, 176)` to warm gold `rgb(255, 184, 62)`, and the glow (drawn with `screen` blending) grows from 1.6 to 3.8 radii while its edge softens. A greyscale `soft-light` pass of the painting keeps the brushstrokes visible through it.
 - MORNING_HOLD, CREDITS and RESET draw the morning at full progress, so nothing changes colour after the sun is complete.
 - The navy layer uses the canvas `luminosity` blend mode. Stars and shooting-star trails are drawn over it and constrained to the upper sky, away from the cypress, hills, and village.

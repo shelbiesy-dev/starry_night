@@ -14,7 +14,7 @@
 | FR-08 | Continue the sequence from the current brightness after a brief release. |
 | FR-09 | Before night mode, decrease visible brightness by 10 percentage points each second while pressure is below 500. |
 | FR-10 | Reveal lights in windows, then surrounding areas, then stars. |
-| FR-11 | At 100% brightness, play one "ding", drift the oil-paint sky 2 px/s, and begin the held-duration timer. |
+| FR-11 | At 100% brightness, play one "ding", let the sky's brushstrokes flow gently and continuously along the swirls (about 2 px/s) while the village, hills and cypress stay still, and begin the held-duration timer. |
 | FR-12 | Nine seconds after the full-light ding, fade in a deep navy luminosity layer over 3 s. Once it is fully visible, the scene is in night mode. In night mode, each new hard press at or above 2500 creates 5–8 stars in a loose group in the sky only: four sizes (20%, 50%, 80% and 100% of a base size, with more small ones than big ones), at least 60 px apart and within about 350 px of the group centre, never on the village, hills or cypress tree, mostly white with a soft warm-yellow tint (some slightly more yellow); each fades in, shines for 1.5–3 s, and fades out. |
 | FR-13 | About two in three hard presses also create a one-second diagonal shooting star in the upper sky, with at least one every 3 s while pressure stays at or above 2500. Blink the board LED once for new stars and twice for a shooting star. |
 | FR-13a | In night mode, pressure below 500 for less than 10 s changes nothing. After 10 s below 500, remove all stars and fade the screen to black over 5 s. |

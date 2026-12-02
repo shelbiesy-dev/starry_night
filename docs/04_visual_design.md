@@ -50,7 +50,7 @@ Source artwork:
 2. Surrounding house and village areas.
 3. Stars and sky highlights.
 
-The sky drift is separate from brightness progression and begins only after full brightness.
+The sky flow is separate from brightness progression and begins only after full brightness. Only the sky moves: its brushstrokes shift gently back and forth along the direction of the swirls, as a slow wave travelling left to right, as if the clouds are flowing. The village, the hills and the cypress tree stay completely still.
 
 ## Typography
 

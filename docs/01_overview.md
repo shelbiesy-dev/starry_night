@@ -27,7 +27,7 @@ The painting fills the screen. The start title and **Connect** button are center
 - Pressed: 500 or more. Light press is about 1100, hard press about 3100.
 - Hard press: 2500 or more.
 - Lighting up: brightness +5% every second, full in 20 s, starting from the windows of the houses, then around them, then the stars.
-- When fully lit: buzzer "ding" once, the oil-paint sky drifts 2 px per second.
+- When fully lit: buzzer "ding" once, and the brushstrokes of the sky slowly flow along the swirls (about 2 px per second), while the village, the hills and the cypress tree stay still.
 - Nine seconds after the full-light ding, a deep navy luminosity layer fades in over 3 s.
 - Once the navy layer is in, the scene is in **night mode**: the navy sky with the painting, ready for stars.
 - In night mode, each new hard press creates 5–8 stars in a loose group in the sky only: four sizes (20%, 50%, 80% and 100% of a base size, with more small ones than big ones), at least 60 px apart and within about 350 px of the group centre, never on the village, hills or cypress tree, mostly white with a soft warm-yellow tint (some slightly more yellow). Each fades in, shines for 1.5–3 s, then fades out.

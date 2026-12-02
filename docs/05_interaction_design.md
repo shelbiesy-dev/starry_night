@@ -23,7 +23,7 @@ The board reports the inverted pressure value from 0 to 4095.
 
 1. Continue the brightness progression until 100%.
 2. Fire the completion ding once.
-3. Begin 2 px/s sky drift.
+3. Begin the sky flow: the sky's brushstrokes move gently along the swirls at about 2 px/s; the village, hills and cypress stay still.
 4. Start the 30 s full-lit hold timer.
 5. Nine seconds after the ding, fade in the deep navy luminosity layer over 3 s.
 6. Once that layer is fully in, the scene is in **night mode**. Each new hard press at or above 2500 creates 5–8 stars in a loose sky-only group (four sizes at 20/50/80/100% of a base size, more small than big; at least 60 px apart; within about 350 px of the group centre; mostly white with a soft warm-yellow tint). Each fades in, shines for 1.5–3 s, then fades out.

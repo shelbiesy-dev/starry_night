@@ -19,7 +19,7 @@ The painting at 10% brightness, almost dark, with no text. LED off.
 - Pressed: 500 or more. Light press is about 1100, hard press about 3100.
 - Hard press: 2500 or more.
 - Lighting up: brightness +5% every second, full in 20 s, starting from the windows of the houses, then around them, then the stars.
-- When fully lit: buzzer "ding" once, the oil-paint sky drifts 2 px per second.
+- When fully lit: buzzer "ding" once, and the brushstrokes of the sky slowly flow along the swirls (about 2 px per second), while the village, the hills and the cypress tree stay still.
 - Nine seconds after the full-light ding, a deep navy luminosity layer fades in over 3 s.
 - Once the layer is fully in, each new hard press creates 5–8 sharp white stars at random positions in the sky only. Each shines for 1.5–3 s between fade-in and fade-out.
 - About one in three hard presses creates a one-second diagonal shooting star in the upper sky. The LED blinks once for new stars and twice for a shooting star.

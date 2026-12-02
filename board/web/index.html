@@ -307,6 +307,48 @@
     const MOON = { x: 0.906, y: 0.176, radius: 0.055, shadowX: 0.27, shadowY: -0.24, shadowRadius: 0.72 };
     const MOON_COLOR = [250, 240, 176];
     const SUN_COLOR = [255, 184, 62];
+    // Sky flow: once fully lit, the sky's brushstrokes slide a few pixels
+    // back and forth along the swirls, as a slow wave travelling left to right.
+    // The cypress, the hills and the village are masked out and stay still.
+    // amplitude is in painting pixels (of 1920 x 1520); a full wave takes
+    // periodMs (peak speed about 2 px/s on screen).
+    const SKY_FLOW = {
+      amplitude: 6,
+      periodMs: 10000,
+      wavelength: 0.9,
+      easeMs: 2500,
+      meshSize: 64,
+      framesPerPicture: 6,
+      blendMs: 100,
+      skyBottom: 0.72,
+      fieldColumns: 192,
+      fieldRows: 152
+    };
+    // Swirl centres as [x of width, y of height, radius (of height), turn];
+    // turn > 0 is clockwise on screen, turn < 0 counter-clockwise.
+    const SKY_FLOW_SWIRLS = [
+      [0.50, 0.34, 0.17, 1.0],
+      [0.68, 0.47, 0.09, -1.0],
+      [0.88, 0.17, 0.13, 0.7],
+      [0.355, 0.52, 0.07, 0.6],
+      [0.705, 0.225, 0.06, 0.5],
+      [0.61, 0.09, 0.06, 0.5],
+      [0.105, 0.045, 0.05, 0.4],
+      [0.13, 0.48, 0.05, 0.4]
+    ];
+    // Shapes that must stay still, as [x of width, y of height] points.
+    const SKY_FLOW_STILL_SHAPES = [
+      // Cypress tree.
+      [[0.192, 0.05], [0.202, 0.09], [0.215, 0.2], [0.226, 0.3], [0.24, 0.4], [0.255, 0.5],
+        [0.272, 0.565], [0.3, 0.57], [0.312, 0.62], [0.335, 0.66], [0.375, 0.72], [0.415, 0.78],
+        [0.455, 0.85], [0.475, 1.0], [0.1, 1.0], [0.115, 0.85], [0.122, 0.7], [0.13, 0.6],
+        [0.138, 0.5], [0.142, 0.4], [0.14, 0.31], [0.158, 0.3], [0.168, 0.2], [0.18, 0.1]],
+      // Hills, church spire and village.
+      [[0, 0.685], [0.06, 0.69], [0.12, 0.705], [0.36, 0.705], [0.4, 0.68], [0.45, 0.65],
+        [0.5, 0.625], [0.55, 0.63], [0.56, 0.61], [0.567, 0.6], [0.575, 0.61], [0.6, 0.62],
+        [0.66, 0.61], [0.72, 0.61], [0.76, 0.6], [0.82, 0.585], [0.86, 0.545], [0.88, 0.515],
+        [0.9, 0.49], [0.94, 0.485], [1, 0.49], [1, 1], [0, 1]]
+    ];
     const canvas = document.querySelector("#painting");
     const context = canvas.getContext("2d");
     const welcome = document.querySelector("#welcome");
@@ -319,6 +361,8 @@
     const revealContext = revealCanvas.getContext("2d");
     const sunCanvas = document.createElement("canvas");
     const sunContext = sunCanvas.getContext("2d");
+    const flowCanvas = document.createElement("canvas");
+    const flowContext = flowCanvas.getContext("2d");
     const encoder = new TextEncoder();
     const stars = [];
     const shootingStars = [];
@@ -367,6 +411,14 @@
     let signalLost = false;
     let notice = "";
     let noticeUntil = 0;
+    let skyFlowField = null;
+    let skyFlowAmount = 0;
+    let skyFlowUpdatedAt = 0;
+    let skyFlowSize = "";
+    let skyFlowJob = null;
+    let skyFlowBlendStartedAt = 0;
+    // Buffers: [previous picture, latest picture, picture being drawn].
+    const skyFlowBuffers = [makeFlowBuffer(), makeFlowBuffer(), makeFlowBuffer()];
 
     function clamp(value, low, high) {
       return Math.min(high, Math.max(low, value));
@@ -735,19 +787,25 @@
       context.restore();
     }
 
-    function drawMaskedImageLayer(layout, filter, shiftX, alpha, pixelRatio, width, height, maskStartY, maskEndY, startAlpha, endAlpha) {
+    // source: null draws the painting itself; otherwise a screen-sized canvas
+    // (the flowing sky) that already holds the painting in place.
+    function drawMaskedImageLayer(layout, filter, source, alpha, pixelRatio, width, height, maskStartY, maskEndY, startAlpha, endAlpha) {
       if (alpha <= 0) return;
       revealContext.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
       revealContext.clearRect(0, 0, width, height);
       revealContext.save();
       revealContext.filter = filter;
-      revealContext.drawImage(
-        painting,
-        layout.x + shiftX,
-        layout.y,
-        layout.width,
-        layout.height
-      );
+      if (source) {
+        revealContext.drawImage(source, 0, 0, width, height);
+      } else {
+        revealContext.drawImage(
+          painting,
+          layout.x,
+          layout.y,
+          layout.width,
+          layout.height
+        );
+      }
       revealContext.globalCompositeOperation = "destination-in";
       const mask = revealContext.createLinearGradient(0, maskStartY, 0, maskEndY);
       mask.addColorStop(0, `rgba(0, 0, 0, ${startAlpha})`);
@@ -760,6 +818,252 @@
       context.globalAlpha = alpha;
       context.drawImage(revealCanvas, 0, 0, width, height);
       context.restore();
+    }
+
+    // Builds, once, a grid over the painting holding the swirl direction at
+    // each point, already faded to zero over the cypress, hills and village.
+    function buildSkyFlowField() {
+      const columns = SKY_FLOW.fieldColumns;
+      const rows = SKY_FLOW.fieldRows;
+      const aspect = 1920 / 1520;
+      const maskCanvas = document.createElement("canvas");
+      maskCanvas.width = columns;
+      maskCanvas.height = rows;
+      const maskContext = maskCanvas.getContext("2d", { willReadFrequently: true });
+      maskContext.fillStyle = "#fff";
+      maskContext.fillRect(0, 0, columns, rows);
+      maskContext.filter = "blur(3px)";
+      maskContext.fillStyle = "#000";
+      maskContext.strokeStyle = "#000";
+      maskContext.lineWidth = 4;
+      maskContext.lineJoin = "round";
+      for (const shape of SKY_FLOW_STILL_SHAPES) {
+        maskContext.beginPath();
+        shape.forEach(([u, v], index) => {
+          if (index === 0) maskContext.moveTo(u * columns, v * rows);
+          else maskContext.lineTo(u * columns, v * rows);
+        });
+        maskContext.closePath();
+        maskContext.fill();
+        maskContext.stroke();
+      }
+      const maskPixels = maskContext.getImageData(0, 0, columns, rows).data;
+
+      const flowX = new Float32Array(columns * rows);
+      const flowY = new Float32Array(columns * rows);
+      for (let row = 0; row < rows; row++) {
+        for (let column = 0; column < columns; column++) {
+          const u = (column + 0.5) / columns;
+          const v = (row + 0.5) / rows;
+          const index = row * columns + column;
+          const sky = smoothstep(0.35, 0.95, maskPixels[index * 4] / 255);
+          if (sky <= 0) continue;
+
+          // A gentle left-to-right wind that bends upward in the light band
+          // above the hills, plus the turning of each swirl.
+          const lift = -0.1 - 0.3 * smoothstep(0.45, 0.6, v);
+          const windLength = Math.hypot(1, lift);
+          let x = 0.4 / windLength;
+          let y = 0.4 * lift / windLength;
+          for (const [cu, cv, radius, turn] of SKY_FLOW_SWIRLS) {
+            const dx = (u - cu) * aspect;
+            const dy = v - cv;
+            const distance = Math.hypot(dx, dy);
+            if (distance < 1e-6) continue;
+            const weight = 1.2 * turn * Math.exp(-((distance / radius) ** 2));
+            x += -dy / distance * weight;
+            y += dx / distance * weight;
+          }
+          const length = Math.max(Math.hypot(x, y), 0.6);
+          flowX[index] = x / length * sky;
+          flowY[index] = y / length * sky;
+        }
+      }
+      return { columns, rows, flowX, flowY };
+    }
+
+    function sampleSkyFlow(u, v) {
+      const field = skyFlowField;
+      const gx = clamp(u * field.columns - 0.5, 0, field.columns - 1);
+      const gy = clamp(v * field.rows - 0.5, 0, field.rows - 1);
+      const x0 = Math.floor(gx);
+      const y0 = Math.floor(gy);
+      const x1 = Math.min(x0 + 1, field.columns - 1);
+      const y1 = Math.min(y0 + 1, field.rows - 1);
+      const fx = gx - x0;
+      const fy = gy - y0;
+      const mix = (values) => {
+        const top = values[y0 * field.columns + x0] * (1 - fx) + values[y0 * field.columns + x1] * fx;
+        const bottom = values[y1 * field.columns + x0] * (1 - fx) + values[y1 * field.columns + x1] * fx;
+        return top * (1 - fy) + bottom * fy;
+      };
+      return { x: mix(field.flowX), y: mix(field.flowY) };
+    }
+
+    // Eases the flow in after full brightness and out when it should stop
+    // (the morning ending, or the painting going dark), so it never jumps.
+    function updateSkyFlowAmount(now) {
+      const delta = Math.min(Math.max(0, now - skyFlowUpdatedAt), 100);
+      skyFlowUpdatedAt = now;
+      const nightLike = mode === "lighting" || mode === "night" || mode === "letGo";
+      const target = nightLike && fullBrightnessStartedAt !== null ? 1 : 0;
+      const step = delta / SKY_FLOW.easeMs;
+      skyFlowAmount = target > skyFlowAmount
+        ? Math.min(target, skyFlowAmount + step)
+        : Math.max(target, skyFlowAmount - step);
+      return smoothstep(0, 1, skyFlowAmount);
+    }
+
+    function makeFlowBuffer() {
+      const bufferCanvas = document.createElement("canvas");
+      return { canvas: bufferCanvas, context: bufferCanvas.getContext("2d") };
+    }
+
+    // Starts drawing one still picture of the flowing sky into a buffer: the
+    // painting with only the sky warped. A mesh of triangles covers the sky,
+    // each corner pushed along the swirl direction, and each triangle shows
+    // the matching stretch of the painting.
+    function startSkyFlowPicture(buffer, layout, pixelRatio, amount, now) {
+      const width = buffer.canvas.width;
+      const height = buffer.canvas.height;
+      const left = layout.x * pixelRatio;
+      const top = layout.y * pixelRatio;
+      const drawWidth = layout.width * pixelRatio;
+      const drawHeight = layout.height * pixelRatio;
+      const scale = drawWidth / painting.naturalWidth;
+      const amplitude = SKY_FLOW.amplitude * scale * amount;
+      const aspect = painting.naturalWidth / painting.naturalHeight;
+      const time = (now / SKY_FLOW.periodMs) * Math.PI * 2;
+
+      buffer.context.setTransform(1, 0, 0, 1, 0, 0);
+      buffer.context.clearRect(0, 0, width, height);
+      buffer.context.drawImage(painting, left, top, drawWidth, drawHeight);
+
+      const size = SKY_FLOW.meshSize;
+      const skyBottom = Math.min(height, top + drawHeight * SKY_FLOW.skyBottom);
+      const columns = Math.ceil(width / size);
+      const rows = Math.max(0, Math.ceil(skyBottom / size));
+      const points = [];
+      for (let row = 0; row <= rows; row++) {
+        for (let column = 0; column <= columns; column++) {
+          const x = Math.min(column * size, width);
+          const y = Math.min(row * size, skyBottom);
+          const u = (x - left) / drawWidth;
+          const v = (y - top) / drawHeight;
+          const flow = sampleSkyFlow(u, v);
+          const wave = Math.sin(time - (Math.PI * 2 * (u * aspect + 0.35 * v)) / SKY_FLOW.wavelength);
+          const push = amplitude * wave;
+          points.push({ x, y, X: x + flow.x * push, Y: y + flow.y * push });
+        }
+      }
+      return {
+        buffer, points, columns, rows, nextRow: 0,
+        left, top, scale, margin: amplitude + 4
+      };
+    }
+
+    // Draws the next few mesh rows of a picture; returns true when it is done.
+    function continueSkyFlowPicture(job, rowCount) {
+      const at = (row, column) => job.points[row * (job.columns + 1) + column];
+      const lastRow = Math.min(job.rows, job.nextRow + rowCount);
+      for (let row = job.nextRow; row < lastRow; row++) {
+        for (let column = 0; column < job.columns; column++) {
+          const a = at(row, column);
+          const b = at(row, column + 1);
+          const c = at(row + 1, column);
+          const d = at(row + 1, column + 1);
+          drawFlowTriangle(job, a, b, c);
+          drawFlowTriangle(job, b, d, c);
+        }
+      }
+      job.nextRow = lastRow;
+      return job.nextRow >= job.rows;
+    }
+
+    function drawFlowTriangle(job, p0, p1, p2) {
+      const still = (p) => Math.abs(p.X - p.x) < 0.02 && Math.abs(p.Y - p.y) < 0.02;
+      if (still(p0) && still(p1) && still(p2)) return;
+      const denominator = (p1.x - p0.x) * (p2.y - p0.y) - (p2.x - p0.x) * (p1.y - p0.y);
+      if (Math.abs(denominator) < 1e-6) return;
+      const a = ((p1.X - p0.X) * (p2.y - p0.y) - (p2.X - p0.X) * (p1.y - p0.y)) / denominator;
+      const c = ((p2.X - p0.X) * (p1.x - p0.x) - (p1.X - p0.X) * (p2.x - p0.x)) / denominator;
+      const b = ((p1.Y - p0.Y) * (p2.y - p0.y) - (p2.Y - p0.Y) * (p1.y - p0.y)) / denominator;
+      const d = ((p2.Y - p0.Y) * (p1.x - p0.x) - (p1.Y - p0.Y) * (p2.x - p0.x)) / denominator;
+      const e = p0.X - a * p0.x - c * p0.y;
+      const f = p0.Y - b * p0.x - d * p0.y;
+
+      // Only the part of the painting under this triangle (plus a margin) is
+      // drawn, which keeps each triangle cheap.
+      const sourceLeft = clamp((Math.min(p0.x, p1.x, p2.x) - job.margin - job.left) / job.scale, 0, painting.naturalWidth);
+      const sourceTop = clamp((Math.min(p0.y, p1.y, p2.y) - job.margin - job.top) / job.scale, 0, painting.naturalHeight);
+      const sourceRight = clamp((Math.max(p0.x, p1.x, p2.x) + job.margin - job.left) / job.scale, 0, painting.naturalWidth);
+      const sourceBottom = clamp((Math.max(p0.y, p1.y, p2.y) + job.margin - job.top) / job.scale, 0, painting.naturalHeight);
+      if (sourceRight <= sourceLeft || sourceBottom <= sourceTop) return;
+
+      const target = job.buffer.context;
+      target.save();
+      target.beginPath();
+      target.moveTo(p0.X, p0.Y);
+      target.lineTo(p1.X, p1.Y);
+      target.lineTo(p2.X, p2.Y);
+      target.closePath();
+      target.clip();
+      target.setTransform(a, b, c, d, e, f);
+      target.drawImage(
+        painting,
+        sourceLeft,
+        sourceTop,
+        sourceRight - sourceLeft,
+        sourceBottom - sourceTop,
+        job.left + sourceLeft * job.scale,
+        job.top + sourceTop * job.scale,
+        (sourceRight - sourceLeft) * job.scale,
+        (sourceBottom - sourceTop) * job.scale
+      );
+      target.restore();
+    }
+
+    // Keeps flowCanvas showing the flowing sky. Each new picture is drawn a
+    // few rows per frame into a spare buffer; flowCanvas cross-fades from the
+    // previous picture to the latest one, so the motion stays smooth while
+    // each frame only does a small share of the work.
+    function drawFlowingSky(layout, pixelRatio, amount, now) {
+      if (!skyFlowField) skyFlowField = buildSkyFlowField();
+      const width = canvas.width;
+      const height = canvas.height;
+      const size = `${width}x${height}`;
+      if (skyFlowSize !== size) {
+        skyFlowSize = size;
+        for (const target of [flowCanvas, ...skyFlowBuffers.map((buffer) => buffer.canvas)]) {
+          target.width = width;
+          target.height = height;
+        }
+        const first = startSkyFlowPicture(skyFlowBuffers[1], layout, pixelRatio, amount, now);
+        continueSkyFlowPicture(first, first.rows);
+        skyFlowBuffers[0].context.setTransform(1, 0, 0, 1, 0, 0);
+        skyFlowBuffers[0].context.clearRect(0, 0, width, height);
+        skyFlowBuffers[0].context.drawImage(skyFlowBuffers[1].canvas, 0, 0);
+        skyFlowJob = null;
+        skyFlowBlendStartedAt = now;
+      }
+
+      if (!skyFlowJob) {
+        skyFlowJob = startSkyFlowPicture(skyFlowBuffers[2], layout, pixelRatio, amount, now);
+      }
+      const rowsPerFrame = Math.max(1, Math.ceil(skyFlowJob.rows / SKY_FLOW.framesPerPicture));
+      if (continueSkyFlowPicture(skyFlowJob, rowsPerFrame)) {
+        skyFlowBuffers.push(skyFlowBuffers.shift());
+        skyFlowJob = null;
+        skyFlowBlendStartedAt = now;
+      }
+
+      const blend = clamp((now - skyFlowBlendStartedAt) / SKY_FLOW.blendMs, 0, 1);
+      flowContext.setTransform(1, 0, 0, 1, 0, 0);
+      flowContext.globalAlpha = 1;
+      flowContext.drawImage(skyFlowBuffers[0].canvas, 0, 0);
+      flowContext.globalAlpha = blend;
+      flowContext.drawImage(skyFlowBuffers[1].canvas, 0, 0);
+      flowContext.globalAlpha = 1;
     }
 
     function drawFallback(width, height) {
@@ -1168,12 +1472,19 @@
       const baseFilter = `brightness(${baseBrightness})${pressureFault ? " grayscale(1) contrast(1.35)" : ""}`;
       drawImageLayer(layout, baseFilter);
 
+      const flowAmount = updateSkyFlowAmount(now);
+      let flowSource = null;
+      if (flowAmount > 0) {
+        drawFlowingSky(layout, pixelRatio, flowAmount, now);
+        flowSource = flowCanvas;
+      }
+
       const revealFeather = height * 0.32;
       const revealEdge = height + revealFeather - progress * (height + revealFeather * 2);
       drawMaskedImageLayer(
         layout,
         filter,
-        0,
+        flowSource,
         1,
         pixelRatio,
         width,
@@ -1184,15 +1495,10 @@
         1
       );
 
-      const fullLitElapsed = fullBrightnessStartedAt === null ? 0 : now - fullBrightnessStartedAt;
-      const nightLike = mode === "lighting" || mode === "night" || mode === "letGo";
-      const drift = nightLike && fullBrightnessStartedAt !== null
-        ? Math.sin(fullLitElapsed / 5000) * 10
-        : 0;
       drawMaskedImageLayer(
         layout,
         filter,
-        drift,
+        flowSource,
         smoothstep(0.52, 1, progress),
         pixelRatio,
         width,

@@ -24,7 +24,7 @@
 ## Full light and ending
 
 - [ ] The completion ding fires exactly once at 100%.
-- [ ] Sky drift begins at 100% and visually moves 2 px/s.
+- [ ] Sky flow begins at 100%: the sky's brushstrokes move gently and continuously along the swirls at about 2 px/s, and the village, hills and cypress tree stay completely still.
 - [ ] Nine seconds after the full-light ding, a deep navy luminosity layer fades in over 3 s and leaves the painting visible underneath.
 - [ ] After the layer is fully in (night mode), each new hard press at or above 2500 creates 5–8 stars; each fades in, shines for 1.5–3 s, then fades out.
 - [ ] Stars come in four sizes (20%, 50%, 80%, 100% of a base size), with more small ones than big ones.
