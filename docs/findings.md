@@ -11,6 +11,6 @@
 7. [ ] The twinkles always appear in the same places. They should appear in random places each time I press, then fade away.
 8. [ ] The twinkles are too orange. They should be closer to white.
 9. [ ] The sky moves as one whole picture. Instead, the brushstrokes in the sky should move a little along the direction of the swirls, as if the clouds are slowly flowing, while the village, the hills and the cypress tree stay still.
-10. [ ] On a laptop screen, the painting does not fill the screen and the canvas shows on the left and right. The painting should fill the whole screen, even if some of the edges are cut off, but the moon must always stay visible.
+10. [X] On a laptop screen, the painting does not fill the screen and the canvas shows on the left and right. The painting should fill the whole screen, even if some of the edges are cut off, but the moon must always stay visible.
 11. [X] On a laptop screen, the bottom-left corner of the painting is a black block and the painting cannot be seen there.
 12. [x] The page shows "Connected", but pressing the sensor does nothing. — Not a code bug: I had not uploaded the new board code yet. After uploading, it worked.

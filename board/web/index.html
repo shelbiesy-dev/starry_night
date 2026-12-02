@@ -49,11 +49,9 @@
 
     #stage {
       position: fixed;
-      inset: clamp(12px, 2vw, 28px);
+      inset: 0;
       overflow: hidden;
       background: #343839;
-      border: 1px solid rgb(226 218 197 / 38%);
-      box-shadow: 0 18px 70px rgb(0 0 0 / 34%);
     }
 
     #painting {
@@ -172,10 +170,6 @@
     }
 
     @media (max-width: 600px) {
-      #stage {
-        inset: 8px;
-      }
-
       #connect {
         top: 11px;
         left: 11px;
@@ -440,8 +434,8 @@
       const drawWidth = painting.naturalWidth * scale;
       const drawHeight = painting.naturalHeight * scale;
       return {
-        x: (width - drawWidth) / 2,
-        y: (height - drawHeight) / 2,
+        x: width - drawWidth,
+        y: 0,
         width: drawWidth,
         height: drawHeight
       };
