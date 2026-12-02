@@ -1,0 +1,47 @@
+# 02 — Requirements
+
+## Functional requirements
+
+| ID | Requirement |
+|---|---|
+| FR-01 | Display the painting in an inset frame over a neutral background. |
+| FR-02 | Start at 10% visual brightness with the LED off and no active animation. |
+| FR-03 | Provide a top-left Web Serial Connect control in Chrome and Edge. |
+| FR-04 | Read pressure over USB every 50 ms and keep the latest valid value. |
+| FR-05 | Convert ESP32 raw values to pressure with `4095 - raw`. |
+| FR-06 | Activate when pressure reaches 500. |
+| FR-07 | Increase visible brightness by 5 percentage points each second until 100%. |
+| FR-08 | Continue the sequence from the current brightness after a brief release. |
+| FR-09 | Decrease visible brightness by 10 percentage points each second while pressure is below 500. |
+| FR-10 | Reveal lights in windows, then surrounding areas, then stars. |
+| FR-11 | At 100% brightness, play one "ding", drift the oil-paint sky 2 px/s, and begin the held-duration timer. |
+| FR-12 | Twinkle stars and house lights every 0.5 s during hard press at or above 2500. |
+| FR-13 | Blink the board LED every 0.5 s at the same time as the hard-press twinkle state. |
+| FR-14 | After 30 s at full brightness, run the 15 s morning transition and then the 10 s credits. |
+| FR-15 | Fade to black after credits and reset to the initial 10% dark state. |
+| FR-16 | Never display a number on screen; an optional pressure indicator is a soft glow that grows with pressure, not a number or numbered bar. |
+| FR-17 | Handle missing image, missing serial data, and sustained pressure values of 4000 or more. |
+
+## Non-functional requirements
+
+- Work at laptop sizes and at 390 px-wide phone size (iPhone 16).
+- At phone width, fill the screen height with the painting and show its center, including the village and large swirl.
+- Smooth visual changes should avoid distracting abrupt transitions.
+- Pressure readings and drawing updates must remain synchronized at a usable frame rate.
+- Serial handling must continue after transient reads and must recover after reconnect.
+- The experience must start with no persistent state.
+- The interface must remain understandable without instructions on the idle canvas.
+
+## Accessibility and fallback
+
+- The painting remains the primary visual; text is limited to controls and errors.
+- All text is rendered in **Inria Serif**.
+- The page provides explicit, plain-language error messages.
+- Pressure feedback, if displayed, uses a soft glow that grows with pressure; never show pressure numbers or numbered bars.
+
+## Out of scope
+
+- Multiple simultaneous users or individual finger tracking.
+- Data persistence across reload or power-off.
+- Mobile pressure hardware control.
+- External network services or accounts.
