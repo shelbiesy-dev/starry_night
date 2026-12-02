@@ -32,8 +32,11 @@ Source artwork:
 - Connected interactive idle: 10% effective brightness. Before permission, keep the painting very dark beneath the dark overlay, as shown in the start-screen reference.
 - Lit painting: progressively recover the blue, yellow, cream, and cypress silhouette palette.
 - Nine seconds after the full-light ding, fade a deep navy luminosity layer over the painting across 3 s, keeping the artwork visible but darkened.
-- After the layer is fully in, hard presses while fully lit create 5–8 sharp white stars at random upper-sky positions only. Each has a crisp bright center, faint blue-white glow, and thin rays; stars fade in, shine for 1.5–3 s, then fade out.
-- About one in three hard presses adds a thin-tailed diagonal shooting star across the upper sky in about 1 s.
+- After the layer is fully in (night mode), each hard press creates 5–8 stars in a loose group in the upper sky only: at least 60 px apart, within about 350 px of the group centre, never on the village, hills or cypress tree.
+- Stars come in four sizes: 20%, 50%, 80% and 100% of a base size (base core radius 2 px, glow radius 12 px), picked in a 4 : 3 : 2 : 1 ratio, so there are more small stars than big ones.
+- Star colour is mostly white with a soft warm-yellow tint, like the stars in the painting; about one in four stars is slightly more yellow. Each has a bright cream-white center, a faint warm glow, and thin rays; stars fade in, shine for 1.5–3 s, then fade out.
+- About two in three hard presses add a thin-tailed diagonal shooting star across the upper sky in about 1 s; while the pad stays hard-pressed there is at least one every 3 s.
+- Letting go in night mode for 10 s removes all stars and fades the screen to black over 5 s; pressing again lifts the black in 1 s.
 - Fog state: translucent neutral-blue-gray veil over the sky and village.
 - Pencil fault: monochrome sketch treatment derived from the artwork.
 - Morning: warm yellow-orange wash; moon/sun replacement or mask.

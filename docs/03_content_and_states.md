@@ -42,7 +42,7 @@ Typography: **Inria Serif** for all interface text.
 - Read pressure every 50 ms.
 - If shown, render pressure feedback as a soft glow that grows with pressure; never display pressure numbers or a numbered bar.
 - Keep painting at its current brightness.
-- Below 500, dim if currently above 10%.
+- Before night mode, below 500, dim if currently above 10%.
 
 ### 4. Light press
 
@@ -54,8 +54,8 @@ Typography: **Inria Serif** for all interface text.
 ### 5. Hard press
 
 - Nine seconds after the full-light ding, fade a deep navy luminosity layer in over 3 s.
-- Once the layer is fully in, each new press at or above 2500 while fully lit creates 5–8 new sharp white stars at random positions in the sky only. Each fades in, shines for 1.5–3 s, then fades out.
-- About one in three hard presses also creates a diagonal shooting star across the upper sky in about 1 s.
+- Once the layer is fully in, the scene is in night mode. Each new press at or above 2500 creates 5–8 stars in a loose group in the sky only: four sizes (20%, 50%, 80% and 100% of a base size, with more small ones than big ones), at least 60 px apart and within about 350 px of the group centre, never on the village, hills or cypress tree, mostly white with a soft warm-yellow tint (some slightly more yellow). Each fades in, shines for 1.5–3 s, then fades out.
+- About two in three hard presses also create a diagonal shooting star across the upper sky in about 1 s, and while pressure stays at or above 2500 there is at least one every 3 s.
 - Board LED blinks once when stars appear and twice for a shooting star.
 - The hard-press state does not change the 100% brightness gate.
 
@@ -63,8 +63,22 @@ Typography: **Inria Serif** for all interface text.
 
 - One completion ding.
 - Sky drift begins at approximately 2 px/s.
-- A new press at or above 2500, after the navy layer is fully in, creates stars.
+- A new press at or above 2500, after the navy layer is fully in (night mode), creates stars.
 - Hold full brightness for 30 s to enter morning.
+
+### 6a. Night mode
+
+- Starts when the navy layer is fully in (12 s after the full-light ding).
+- Navy sky with the painting, ready for stars; brightness stays at 100%.
+- Letting go (below 500) for less than 10 s changes nothing.
+- Morning still starts 30 s after full light, when the pad is pressed.
+
+### 6b. Letting go in night mode
+
+- After 10 s below 500: remove all stars and fade the screen to black over 5 s.
+- Pressing again (500 or more) during the fade, or within 10 s after it is fully black, goes straight back to night mode; the black lifts in 1 s. The start screen is not shown again. Morning then follows after 18 s more of holding.
+- No press for more than 10 s after it is fully black: reset to the normal dark start at 10% brightness.
+- The board LED fades out with the screen.
 
 ### 7. Morning and credits
 

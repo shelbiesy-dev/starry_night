@@ -270,6 +270,24 @@
     const HARD_PRESS_THRESHOLD = 2500;
     const FAULT_THRESHOLD = 4000;
     const DATA_TIMEOUT_MS = 3000;
+    const NIGHT_MODE_AFTER_MS = 12000;
+    const MORNING_AFTER_MS = 30000;
+    const LET_GO_DELAY_MS = 10000;
+    const LET_GO_FADE_MS = 5000;
+    const DARK_WAIT_MS = 10000;
+    const BLACK_LIFT_MS = 1000;
+    const STAR_BASE_RADIUS = 2;
+    const STAR_BASE_GLOW = 12;
+    const STAR_SIZES = [
+      { scale: 0.2, weight: 4 },
+      { scale: 0.5, weight: 3 },
+      { scale: 0.8, weight: 2 },
+      { scale: 1, weight: 1 }
+    ];
+    const STAR_MIN_GAP = 60;
+    const STAR_GROUP_RADIUS = 350;
+    const SHOOTING_STAR_CHANCE = 2 / 3;
+    const SHOOTING_STAR_MAX_GAP_MS = 3000;
     const canvas = document.querySelector("#painting");
     const context = canvas.getContext("2d");
     const welcome = document.querySelector("#welcome");
@@ -296,8 +314,16 @@
     let pressureFault = false;
     let fullBrightnessStartedAt = null;
     let completionDingSent = false;
-    let mode = "night";
+    // Modes: "lighting" (start until the navy layer is in), "night" (night mode:
+    // navy sky, ready for stars), "letGo" (fading to black / waiting in black),
+    // "morning", "credits", "fade".
+    let mode = "lighting";
     let modeStartedAt = 0;
+    let morningClockStartedAt = null;
+    let releaseStartedAt = null;
+    let blackLevel = 0;
+    let hardPressStartedAt = 0;
+    let lastShootingStarAt = 0;
     let serialWriter = null;
     let authorizedPort = null;
     let serialSession = 0;
@@ -363,7 +389,7 @@
         const phase = (now % 2000) / 2000;
         output = Math.round((0.5 - 0.5 * Math.cos(phase * Math.PI * 2)) * 120);
       } else {
-        const baseOutput = Math.round(clamp((brightness - 10) / 90, 0, 1) * 255);
+        const baseOutput = Math.round(clamp((brightness - 10) / 90, 0, 1) * (1 - blackLevel) * 255);
         if (activeLedBlink && now - activeLedBlink.startedAt >= activeLedBlink.count * 300) {
           activeLedBlink = null;
         }
@@ -429,31 +455,75 @@
       pressureFault = now - pressureFaultStartedAt >= 30000;
     }
 
+    function launchShootingStar(layout, now) {
+      const shootingStar = createShootingStar(layout, now);
+      if (!shootingStar) return;
+      shootingStars.push(shootingStar);
+      lastShootingStarAt = now;
+      queueLedBlink(2);
+    }
+
     function triggerStarBurst(now) {
       const layout = imagePlacement(canvas.clientWidth, canvas.clientHeight);
       const count = 5 + Math.floor(Math.random() * 4);
-      for (let index = 0; index < count; index += 1) {
-        const star = createStar(layout, now);
-        if (star) stars.push(star);
+      for (const point of placeStarGroup(layout, count)) {
+        stars.push(createStar(point, now));
       }
       queueLedBlink(1);
 
-      if (Math.random() < 1 / 3) {
-        const shootingStar = createShootingStar(layout, now);
-        if (shootingStar) {
-          shootingStars.push(shootingStar);
-          queueLedBlink(2);
-        }
+      if (Math.random() < SHOOTING_STAR_CHANCE) {
+        launchShootingStar(layout, now);
       }
+    }
+
+    function clearSkyStars() {
+      stars.length = 0;
+      shootingStars.length = 0;
+    }
+
+    function enterNightMode(now) {
+      mode = "night";
+      modeStartedAt = now;
+      releaseStartedAt = null;
+    }
+
+    function startLetGoFade(now) {
+      mode = "letGo";
+      modeStartedAt = now;
+      releaseStartedAt = null;
+      clearSkyStars();
+    }
+
+    function returnToNightMode(now) {
+      enterNightMode(now);
+      // Count the return as the moment the navy layer is in, so morning
+      // still needs the usual hold that follows it.
+      morningClockStartedAt = now - NIGHT_MODE_AFTER_MS;
+    }
+
+    function resetToDarkStart(now) {
+      mode = "lighting";
+      modeStartedAt = now;
+      brightness = 10;
+      pressure = 0;
+      pressureFaultStartedAt = null;
+      pressureFault = false;
+      fullBrightnessStartedAt = null;
+      morningClockStartedAt = null;
+      completionDingSent = false;
+      releaseStartedAt = null;
+      blackLevel = 0;
+      clearSkyStars();
     }
 
     function updateExperience(now, delta) {
       const fresh = isDataFresh(now);
       if (!fresh) pressure = 0;
       updateFault(now, fresh);
+      const pressed = fresh && pressure >= PRESS_THRESHOLD;
 
-      if (mode === "night") {
-        if (fresh && pressure >= PRESS_THRESHOLD) {
+      if (mode === "lighting") {
+        if (pressed) {
           brightness = Math.min(100, brightness + 5 * delta / 1000);
         } else {
           brightness = Math.max(10, brightness - 10 * delta / 1000);
@@ -462,20 +532,38 @@
         if (brightness >= 100) {
           if (fullBrightnessStartedAt === null) {
             fullBrightnessStartedAt = now;
+            morningClockStartedAt = now;
             if (!completionDingSent) {
               playDing();
               completionDingSent = true;
             }
           }
-
-          if (fresh && pressure >= PRESS_THRESHOLD && now - fullBrightnessStartedAt >= 30000) {
+          if (now - fullBrightnessStartedAt >= NIGHT_MODE_AFTER_MS) {
+            enterNightMode(now);
+          }
+        } else {
+          fullBrightnessStartedAt = null;
+          morningClockStartedAt = null;
+          completionDingSent = false;
+        }
+      } else if (mode === "night") {
+        if (pressed) {
+          releaseStartedAt = null;
+          if (now - morningClockStartedAt >= MORNING_AFTER_MS) {
             mode = "morning";
             modeStartedAt = now;
             playDing();
           }
-        } else {
-          fullBrightnessStartedAt = null;
-          completionDingSent = false;
+        } else if (releaseStartedAt === null) {
+          releaseStartedAt = now;
+        } else if (now - releaseStartedAt >= LET_GO_DELAY_MS) {
+          startLetGoFade(now);
+        }
+      } else if (mode === "letGo") {
+        if (pressed) {
+          returnToNightMode(now);
+        } else if (now - modeStartedAt >= LET_GO_FADE_MS + DARK_WAIT_MS) {
+          resetToDarkStart(now);
         }
       } else if (mode === "morning" && now - modeStartedAt >= 15000) {
         mode = "credits";
@@ -484,28 +572,24 @@
         mode = "fade";
         modeStartedAt = now;
       } else if (mode === "fade" && now - modeStartedAt >= 2000) {
-        mode = "night";
-        modeStartedAt = now;
-        brightness = 10;
-        pressure = 0;
-        pressureFaultStartedAt = null;
-        pressureFault = false;
-        fullBrightnessStartedAt = null;
-        completionDingSent = false;
+        resetToDarkStart(now);
+      }
+
+      if (mode === "letGo") {
+        blackLevel = clamp((now - modeStartedAt) / LET_GO_FADE_MS, 0, 1);
+      } else {
+        blackLevel = Math.max(0, blackLevel - delta / BLACK_LIFT_MS);
       }
 
       const hardPressDown = fresh && pressure >= HARD_PRESS_THRESHOLD;
-      const navyLayerReady = fullBrightnessStartedAt !== null
-        && now - fullBrightnessStartedAt >= 12000;
-      if (
-        hardPressDown
-        && !hardPressWasDown
-        && mode === "night"
-        && brightness >= 100
-        && navyLayerReady
-        && imageReady
-      ) {
-        triggerStarBurst(now);
+      if (hardPressDown && !hardPressWasDown) hardPressStartedAt = now;
+      if (mode === "night" && imageReady && hardPressDown) {
+        if (!hardPressWasDown) {
+          triggerStarBurst(now);
+        }
+        if (now - Math.max(lastShootingStarAt, hardPressStartedAt) >= SHOOTING_STAR_MAX_GAP_MS) {
+          launchShootingStar(imagePlacement(canvas.clientWidth, canvas.clientHeight), now);
+        }
       }
       hardPressWasDown = hardPressDown;
 
@@ -617,15 +701,81 @@
       return { x, y };
     }
 
-    function createStar(layout, now) {
-      const point = randomSkyPoint(layout);
-      if (!point) return null;
+    function isSafeSkyPixel(layout, x, y) {
+      if (x < 0 || x > canvas.clientWidth || y < 0 || y > canvas.clientHeight) return false;
+      const u = (x - layout.x) / layout.width;
+      const v = (y - layout.y) / layout.height;
+      if (v < 0.025 || v > 0.48) return false;
+      return getSafeSkyRanges(layout).some((range) => u >= range.left && u <= range.right);
+    }
+
+    function placeStarGroup(layout, count) {
+      const taken = stars.map((star) => ({
+        x: layout.x + layout.width * star.x,
+        y: layout.y + layout.height * star.y
+      }));
+      const farEnough = (point, others) => others.every(
+        (other) => Math.hypot(point.x - other.x, point.y - other.y) >= STAR_MIN_GAP
+      );
+
+      let best = [];
+      for (let attempt = 0; attempt < 6 && best.length < count; attempt += 1) {
+        const centre = randomSkyPoint(layout);
+        if (!centre) break;
+        const centreX = layout.x + layout.width * centre.x;
+        const centreY = layout.y + layout.height * centre.y;
+        const group = [];
+        for (let tries = 0; tries < count * 40 && group.length < count; tries += 1) {
+          const angle = Math.random() * Math.PI * 2;
+          const distance = Math.sqrt(Math.random()) * STAR_GROUP_RADIUS;
+          const point = {
+            x: centreX + Math.cos(angle) * distance,
+            y: centreY + Math.sin(angle) * distance
+          };
+          if (isSafeSkyPixel(layout, point.x, point.y) && farEnough(point, taken.concat(group))) {
+            group.push(point);
+          }
+        }
+        if (group.length > best.length) best = group;
+      }
+
+      return best.map((point) => ({
+        x: (point.x - layout.x) / layout.width,
+        y: (point.y - layout.y) / layout.height
+      }));
+    }
+
+    function pickStarScale() {
+      const total = STAR_SIZES.reduce((sum, size) => sum + size.weight, 0);
+      let roll = Math.random() * total;
+      for (const size of STAR_SIZES) {
+        roll -= size.weight;
+        if (roll < 0) return size.scale;
+      }
+      return STAR_SIZES[0].scale;
+    }
+
+    function pickStarTint() {
+      // Mostly white with a soft warm-yellow tint; about one in four is a little more yellow.
+      const warmth = Math.random() < 0.25
+        ? 0.6 + Math.random() * 0.3
+        : 0.2 + Math.random() * 0.3;
+      return {
+        r: 255,
+        g: Math.round(255 - 28 * warmth),
+        b: Math.round(255 - 100 * warmth)
+      };
+    }
+
+    function createStar(point, now) {
       const { x, y } = point;
+      const scale = pickStarScale();
       return {
         x,
         y,
-        radius: 1.2 + Math.random() * 0.8,
-        glowRadius: 7 + Math.random() * 5,
+        radius: STAR_BASE_RADIUS * scale,
+        glowRadius: STAR_BASE_GLOW * scale,
+        tint: pickStarTint(),
         startAt: now + Math.random() * 250,
         fadeInDuration: 220 + Math.random() * 180,
         shineDuration: 1500 + Math.random() * 1500,
@@ -651,19 +801,20 @@
 
       const centerX = layout.x + layout.width * star.x;
       const centerY = layout.y + layout.height * star.y;
+      const { r, g, b } = star.tint;
       context.save();
       context.globalAlpha = alpha;
       const glow = context.createRadialGradient(centerX, centerY, 0, centerX, centerY, star.glowRadius);
-      glow.addColorStop(0, "rgb(225 241 255 / 0.22)");
-      glow.addColorStop(0.35, "rgb(206 230 255 / 0.10)");
-      glow.addColorStop(1, "rgb(206 230 255 / 0)");
+      glow.addColorStop(0, `rgb(${r} ${g} ${b} / 0.24)`);
+      glow.addColorStop(0.35, `rgb(${r} ${g} ${b} / 0.10)`);
+      glow.addColorStop(1, `rgb(${r} ${g} ${b} / 0)`);
       context.fillStyle = glow;
       context.beginPath();
       context.arc(centerX, centerY, star.glowRadius, 0, Math.PI * 2);
       context.fill();
 
       const rayLength = star.radius * 3.2;
-      context.strokeStyle = "rgb(230 243 255 / 0.72)";
+      context.strokeStyle = `rgb(${r} ${g} ${b} / 0.72)`;
       context.lineWidth = 0.65;
       context.beginPath();
       context.moveTo(centerX - rayLength, centerY);
@@ -672,7 +823,7 @@
       context.lineTo(centerX, centerY + rayLength);
       context.stroke();
 
-      context.fillStyle = "#fff";
+      context.fillStyle = `rgb(255 ${Math.round((g + 255) / 2)} ${Math.round((b + 255) / 2)})`;
       context.beginPath();
       context.arc(centerX, centerY, star.radius, 0, Math.PI * 2);
       context.fill();
@@ -763,7 +914,7 @@
       let opacity = smoothstep(9000, 12000, elapsed) * 0.72;
       if (mode === "morning") {
         opacity *= 1 - clamp((now - modeStartedAt) / 15000, 0, 1);
-      } else if (mode !== "night") {
+      } else if (mode !== "lighting" && mode !== "night" && mode !== "letGo") {
         opacity = 0;
       }
       if (opacity <= 0) return;
@@ -847,7 +998,8 @@
       );
 
       const fullLitElapsed = fullBrightnessStartedAt === null ? 0 : now - fullBrightnessStartedAt;
-      const drift = mode === "night" && fullBrightnessStartedAt !== null
+      const nightLike = mode === "lighting" || mode === "night" || mode === "letGo";
+      const drift = nightLike && fullBrightnessStartedAt !== null
         ? Math.sin(fullLitElapsed / 5000) * 10
         : 0;
       drawMaskedImageLayer(
@@ -870,6 +1022,11 @@
         drawMorning(layout, mode === "morning"
           ? clamp((now - modeStartedAt) / 15000, 0, 1)
           : 1);
+      }
+
+      if (blackLevel > 0) {
+        context.fillStyle = `rgba(0, 0, 0, ${blackLevel})`;
+        context.fillRect(0, 0, width, height);
       }
 
       if (!isDataFresh(now)) {

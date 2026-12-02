@@ -29,14 +29,17 @@ The painting fills the screen. The start title and **Connect** button are center
 - Lighting up: brightness +5% every second, full in 20 s, starting from the windows of the houses, then around them, then the stars.
 - When fully lit: buzzer "ding" once, the oil-paint sky drifts 2 px per second.
 - Nine seconds after the full-light ding, a deep navy luminosity layer fades in over 3 s.
-- Once the navy layer is in, each new hard press while fully lit creates 5–8 sharp white stars at random sky-only positions. Each fades in, shines for 1.5–3 s, then fades out. About one in three presses also creates a one-second diagonal shooting star in the upper sky.
+- Once the navy layer is in, the scene is in **night mode**: the navy sky with the painting, ready for stars.
+- In night mode, each new hard press creates 5–8 stars in a loose group in the sky only: four sizes (20%, 50%, 80% and 100% of a base size, with more small ones than big ones), at least 60 px apart and within about 350 px of the group centre, never on the village, hills or cypress tree, mostly white with a soft warm-yellow tint (some slightly more yellow). Each fades in, shines for 1.5–3 s, then fades out.
+- About two in three hard presses also create a one-second diagonal shooting star in the upper sky, and while the pad stays hard-pressed there is at least one shooting star every 3 s.
 - The board LED blinks once when stars appear and twice for a shooting star.
 - Held for 30 s after fully lit: morning comes over 15 s (yellow-orange, the moon becomes the sun), buzzer "ding", closing credits for 10 s, fade to black, back to the start.
-- Let go: lights turn off in reverse, −10% every second (dark in 10 s). Pressing again continues from the current brightness.
+- Let go before night mode: lights turn off in reverse, −10% every second (dark in 10 s). Pressing again continues from the current brightness.
+- Let go in night mode: letting go for less than 10 s changes nothing. After 10 s below 500, all stars are removed and the screen fades to black over 5 s. Pressing again (500 or more) during the fade, or within 10 s after it is fully black, goes straight back to night mode (the black lifts in 1 s). If nobody presses for more than 10 s after it is fully black, it resets to the normal dark start at 10% brightness.
 
 ## 7. What turns it on, and what turns it off again?
 
-Pressing 500 or more turns it on. Letting go turns it off in reverse. The morning ending returns to the start by itself.
+Pressing 500 or more turns it on. Letting go turns it off in reverse; in night mode, letting go for 10 s fades to black, and after 10 more seconds in black it returns to the dark start. The morning ending returns to the start by itself.
 
 ## 8. What happens if a second person uses it while it is already running?
 

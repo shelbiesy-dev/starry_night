@@ -44,10 +44,14 @@ The pressure module uses active-high behavior in the opposite direction from use
 
 - Sensor samples: every 50 ms.
 - Brightness increase: 5% per second.
-- Brightness decrease: 10% per second.
-- Navy luminosity layer: starts 9 s after the full-light ding and fades in over 3 s.
-- Stars: 5–8 per hard-press edge, sky-only, with 1.5–3 s shine duration plus fade-in/out.
-- Shooting star: approximately one-second diagonal traversal, on about one in three hard presses.
+- Brightness decrease: 10% per second (before night mode only).
+- Navy luminosity layer: starts 9 s after the full-light ding and fades in over 3 s. Night mode begins when it is fully in (12 s after the ding).
+- Stars: 5–8 per hard-press edge in night mode, sky-only, with 1.5–3 s shine duration plus fade-in/out.
+- Star sizes: 20%, 50%, 80%, 100% of a 2 px core / 12 px glow base, weighted 4 : 3 : 2 : 1.
+- Star placement: a random sky-only group centre; each star within 350 px of it and at least 60 px from every other visible star (up to 6 centres are tried to fit the group).
+- Star colour: white tinted toward warm yellow, `rgb(255, 255 − 28w, 255 − 100w)` with warmth `w` = 0.2–0.5 for most stars and 0.6–0.9 for about one in four.
+- Shooting star: approximately one-second diagonal traversal, on about two in three hard presses, and at least one every 3 s while pressure stays at or above 2500.
+- Night-mode let-go: 10 s below 500, then all stars removed and a 5 s fade to black; a press of 500 or more within the fade or the following 10 s of black returns to night mode (black lifts in 1 s, morning clock set as if the navy layer had just come in); otherwise reset to the 10% dark start.
 - Serial-loss LED breath: 2 s cycle.
 - Serial recovery check: 1 s.
 - Morning transition: 15 s.

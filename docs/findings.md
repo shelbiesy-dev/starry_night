@@ -14,4 +14,4 @@
 10. [X] On a laptop screen, the painting does not fill the screen and the canvas shows on the left and right. The painting should fill the whole screen, even if some of the edges are cut off, but the moon must always stay visible.
 11. [X] On a laptop screen, the bottom-left corner of the painting is a black block and the painting cannot be seen there.
 12. [x] The page shows "Connected", but pressing the sensor does nothing. — Not a code bug: I had not uploaded the new board code yet. After uploading, it worked.
-13. [ ] After the navy night sky appears, letting go for 10 s should fade to black, and pressing again should bring back the night sky (not the start). The stars are too close together, all the same size, too white, and shooting stars are too rare.
+13. [X] After the navy night sky appears, letting go for 10 s should fade to black, and pressing again should bring back the night sky (not the start). The stars are too close together, all the same size, too white, and shooting stars are too rare.

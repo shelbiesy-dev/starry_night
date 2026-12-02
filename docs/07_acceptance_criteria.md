@@ -14,7 +14,7 @@
 ## Pressure and lighting
 
 - [ ] The board reports pressure as `4095 - raw`.
-- [ ] Pressure below 500 always dims the painting by 10% per second until it reaches 10%.
+- [ ] Before night mode, pressure below 500 dims the painting by 10% per second until it reaches 10%.
 - [ ] Values at or above 500 raise brightness by 5% each second.
 - [ ] Full brightness is reached in approximately 20 s from 10%.
 - [ ] Windows reveal before surrounding house areas and stars.
@@ -26,8 +26,16 @@
 - [ ] The completion ding fires exactly once at 100%.
 - [ ] Sky drift begins at 100% and visually moves 2 px/s.
 - [ ] Nine seconds after the full-light ding, a deep navy luminosity layer fades in over 3 s and leaves the painting visible underneath.
-- [ ] After the layer is fully in, each new fully lit hard press at or above 2500 creates 5–8 sharp white stars at random sky-only positions; each fades in, shines for 1.5–3 s, then fades out.
-- [ ] About one in three hard presses creates a thin-tailed shooting star crossing the upper sky diagonally in about 1 s.
+- [ ] After the layer is fully in (night mode), each new hard press at or above 2500 creates 5–8 stars; each fades in, shines for 1.5–3 s, then fades out.
+- [ ] Stars come in four sizes (20%, 50%, 80%, 100% of a base size), with more small ones than big ones.
+- [ ] Stars in a burst form a loose group: at least 60 px apart and no more than about 350 px from the group centre, never on the village, hills or cypress tree.
+- [ ] Stars are mostly white with a soft warm-yellow tint; some are slightly more yellow than others.
+- [ ] About two in three hard presses create a thin-tailed shooting star crossing the upper sky diagonally in about 1 s.
+- [ ] While the pad stays hard-pressed in night mode, at least one shooting star appears every 3 s.
+- [ ] In night mode, letting go for less than 10 s changes nothing.
+- [ ] In night mode, 10 s below 500 removes all stars and fades the screen to black over 5 s.
+- [ ] Pressing (500 or more) during that fade, or within 10 s after it is fully black, returns straight to night mode, not to the dark start screen.
+- [ ] More than 10 s fully black without a press resets to the normal dark start at 10% brightness.
 - [ ] The board LED blinks once when stars appear and twice for a shooting star.
 - [ ] Holding fully lit for 30 s starts morning.
 - [ ] Morning lasts 15 s and includes a yellow-orange palette and sun/moon change.
