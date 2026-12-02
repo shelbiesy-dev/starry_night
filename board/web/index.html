@@ -1,0 +1,72 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Motion Sensor Test</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      text-align: center;
+      background: #ffffff;
+      margin-top: 60px;
+    }
+    #circle {
+      width: 200px;
+      height: 200px;
+      border-radius: 50%;
+      background: gray;
+      margin: 30px auto;
+    }
+    button {
+      font-size: 18px;
+      padding: 10px 20px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Motion Sensor Test</h1>
+  <button id="connect">Connect to ESP32</button>
+  <div id="circle"></div>
+  <p id="status">Not connected</p>
+
+  <script>
+    const circle = document.getElementById("circle");
+    const statusText = document.getElementById("status");
+
+    document.getElementById("connect").onclick = async () => {
+      if (!("serial" in navigator)) {
+        statusText.textContent = "Please open this page in Chrome or Edge.";
+        return;
+      }
+
+      // Pick the ESP32 port and open it (same speed as Serial.begin)
+      const port = await navigator.serial.requestPort();
+      await port.open({ baudRate: 115200 });
+      statusText.textContent = "Connected";
+
+      const reader = port.readable.pipeThrough(new TextDecoderStream()).getReader();
+      let buffer = "";
+
+      // Read text from the ESP32 line by line
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += value;
+        const lines = buffer.split("\n");
+        buffer = lines.pop();
+
+        for (const line of lines) {
+          const text = line.trim();
+          if (text === "motion") {
+            circle.style.background = "blue";
+            statusText.textContent = "Motion detected";
+          } else if (text === "still") {
+            circle.style.background = "red";
+            statusText.textContent = "No motion";
+          }
+        }
+      }
+    };
+  </script>
+</body>
+</html>
