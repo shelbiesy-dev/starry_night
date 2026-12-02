@@ -6,7 +6,7 @@ The visitor presses and holds the round pressure pad.
 
 | Pressure | Page behavior |
 |---|---|
-| 0–499 | No lighting activation; before night mode, dim by 10% per second until brightness reaches 10%; in night mode, see "Letting go in night mode" |
+| 0–499 | No lighting activation; before night mode, dim by 10% per second until brightness reaches 10%; in night mode, see "Letting go in night mode"; during the sunrise or morning, see "Letting go during the ending" |
 | 500–2499 | Light press; raise brightness |
 | 2500–3999 | Hard press; create stars in night mode |
 | 4000+ for 30 s | Pressure fault sketch state |
@@ -40,14 +40,19 @@ The board reports the inverted pressure value from 0 to 4095.
 
 ## Ending sequence
 
-At 30 continuous seconds at full brightness:
+At 30 continuous seconds at full brightness, the ending runs as one state machine. Each state has its own start time, and the next state starts only when the current state's time is finished.
 
-1. Morning transition lasts 15 s.
-2. Moon becomes the sun.
-3. Play one ding.
-4. Keep the approved credits visible for 10 s.
-5. Fade to black.
-6. Reset to 10% brightness and the initial idle state.
+1. **SUNRISE, 15 s:** the moon turns into the sun in one smooth change (crescent fills in to a full disc, pale yellow to warm gold, glow grows larger and softer, brushstrokes kept) while the whole painting changes into morning light.
+2. **MORNING_HOLD, 10 s:** when the sun is complete, play one ding; the full morning painting stays completely still.
+3. **CREDITS, 10 s:** the approved credits stay fully visible.
+4. **RESET, 2 s:** fade the credits and screen to black, then reset to 10% brightness and the initial idle state.
+
+## Letting go during the ending
+
+1. Pressure below 500 during SUNRISE or MORNING_HOLD: pause the state and fade the screen (and LED) toward black over 5 s.
+2. Pressure of 500 or more while fading or dark: the black lifts in 1 s and the same state continues from where it paused.
+3. Fully dark and no press for 10 s: reset to the dark start at 10% brightness.
+4. Letting go during CREDITS does not stop them.
 
 ## Error recovery
 

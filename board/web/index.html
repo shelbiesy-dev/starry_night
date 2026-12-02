@@ -288,6 +288,25 @@
     const STAR_GROUP_RADIUS = 350;
     const SHOOTING_STAR_CHANCE = 2 / 3;
     const SHOOTING_STAR_MAX_GAP_MS = 3000;
+    // The ending: SUNRISE -> MORNING_HOLD -> CREDITS -> RESET, one state at a time.
+    const ENDING_DURATIONS_MS = {
+      SUNRISE: 15000,
+      MORNING_HOLD: 10000,
+      CREDITS: 10000,
+      RESET: 2000
+    };
+    const ENDING_NEXT = {
+      SUNRISE: "MORNING_HOLD",
+      MORNING_HOLD: "CREDITS",
+      CREDITS: "RESET",
+      RESET: null
+    };
+    // Painted crescent moon in starry-night.jpg, as fractions of the painting:
+    // centre (x of width, y of height), radius (of width), and the darker inner
+    // disc that forms the crescent (offset and radius in moon radii).
+    const MOON = { x: 0.906, y: 0.176, radius: 0.055, shadowX: 0.27, shadowY: -0.24, shadowRadius: 0.72 };
+    const MOON_COLOR = [250, 240, 176];
+    const SUN_COLOR = [255, 184, 62];
     const canvas = document.querySelector("#painting");
     const context = canvas.getContext("2d");
     const welcome = document.querySelector("#welcome");
@@ -298,6 +317,8 @@
     const painting = new Image();
     const revealCanvas = document.createElement("canvas");
     const revealContext = revealCanvas.getContext("2d");
+    const sunCanvas = document.createElement("canvas");
+    const sunContext = sunCanvas.getContext("2d");
     const encoder = new TextEncoder();
     const stars = [];
     const shootingStars = [];
@@ -316,9 +337,19 @@
     let completionDingSent = false;
     // Modes: "lighting" (start until the navy layer is in), "night" (night mode:
     // navy sky, ready for stars), "letGo" (fading to black / waiting in black),
-    // "morning", "credits", "fade".
+    // "ending" (the morning ending; its step is in endingState).
     let mode = "lighting";
     let modeStartedAt = 0;
+    // Ending state machine. endingState is "SUNRISE", "MORNING_HOLD",
+    // "CREDITS" or "RESET". endingStateStartedAt is that state's own start
+    // time (performance.now()). While the visitor has let go during SUNRISE or
+    // MORNING_HOLD, endingPausedAt holds when they let go: the state's clock is
+    // frozen and the screen fades to black.
+    let endingState = null;
+    let endingStartedAt = 0;
+    let endingStateStartedAt = 0;
+    let endingPausedAt = null;
+    let endingDarkSince = null;
     let morningClockStartedAt = null;
     let releaseStartedAt = null;
     let blackLevel = 0;
@@ -513,7 +544,92 @@
       completionDingSent = false;
       releaseStartedAt = null;
       blackLevel = 0;
+      endingState = null;
+      endingPausedAt = null;
+      endingDarkSince = null;
       clearSkyStars();
+    }
+
+    function seconds(ms) {
+      return `${(ms / 1000).toFixed(2)} s`;
+    }
+
+    // Time spent in the current ending state. Frozen while paused (let go).
+    function endingStateElapsed(now) {
+      return (endingPausedAt ?? now) - endingStateStartedAt;
+    }
+
+    function setEndingState(state, now) {
+      const previous = endingState;
+      const lasted = previous ? now - endingStateStartedAt : 0;
+      endingState = state;
+      endingStateStartedAt = now;
+      endingPausedAt = null;
+      console.log(
+        `[ending] ${state} (${seconds(ENDING_DURATIONS_MS[state])})`
+        + ` at ${seconds(now - endingStartedAt)} into the ending`
+        + (previous ? ` — ${previous} lasted ${seconds(lasted)}` : "")
+      );
+      if (state === "MORNING_HOLD") {
+        playDing();
+      }
+    }
+
+    function startEnding(now) {
+      mode = "ending";
+      modeStartedAt = now;
+      endingStartedAt = now;
+      endingState = null;
+      endingDarkSince = null;
+      setEndingState("SUNRISE", now);
+    }
+
+    function updateEnding(now, delta, pressed) {
+      const canPause = endingState === "SUNRISE" || endingState === "MORNING_HOLD";
+
+      if (canPause && !pressed) {
+        // Let go: freeze this state's clock and fade toward dark.
+        if (endingPausedAt === null) {
+          endingPausedAt = now;
+          console.log(`[ending] let go in ${endingState} at ${seconds(endingStateElapsed(now))} — fading to dark`);
+        }
+        blackLevel = Math.min(1, blackLevel + delta / LET_GO_FADE_MS);
+        if (blackLevel >= 1 && endingDarkSince === null) {
+          endingDarkSince = now;
+          console.log(`[ending] fully dark in ${endingState} — reset in ${seconds(DARK_WAIT_MS)} unless pressed`);
+        }
+        if (endingDarkSince !== null && now - endingDarkSince >= DARK_WAIT_MS) {
+          console.log(`[ending] no press for ${seconds(DARK_WAIT_MS)} in the dark — reset to the dark start`);
+          resetToDarkStart(now);
+        }
+        return;
+      }
+
+      if (endingPausedAt !== null) {
+        // Pressed again: continue this state from where it was frozen.
+        endingStateStartedAt += now - endingPausedAt;
+        endingPausedAt = null;
+        endingDarkSince = null;
+        console.log(`[ending] pressed again — back to ${endingState} at ${seconds(endingStateElapsed(now))}`);
+      }
+      blackLevel = Math.max(0, blackLevel - delta / BLACK_LIFT_MS);
+
+      if (endingStateElapsed(now) < ENDING_DURATIONS_MS[endingState]) return;
+      const next = ENDING_NEXT[endingState];
+      if (next) {
+        setEndingState(next, now);
+      } else {
+        console.log(`[ending] done at ${seconds(now - endingStartedAt)} — reset to the dark start`);
+        resetToDarkStart(now);
+      }
+    }
+
+    function morningProgress(now) {
+      if (mode !== "ending") return 0;
+      if (endingState === "SUNRISE") {
+        return clamp(endingStateElapsed(now) / ENDING_DURATIONS_MS.SUNRISE, 0, 1);
+      }
+      return 1;
     }
 
     function updateExperience(now, delta) {
@@ -550,9 +666,7 @@
         if (pressed) {
           releaseStartedAt = null;
           if (now - morningClockStartedAt >= MORNING_AFTER_MS) {
-            mode = "morning";
-            modeStartedAt = now;
-            playDing();
+            startEnding(now);
           }
         } else if (releaseStartedAt === null) {
           releaseStartedAt = now;
@@ -565,19 +679,13 @@
         } else if (now - modeStartedAt >= LET_GO_FADE_MS + DARK_WAIT_MS) {
           resetToDarkStart(now);
         }
-      } else if (mode === "morning" && now - modeStartedAt >= 15000) {
-        mode = "credits";
-        modeStartedAt = now;
-      } else if (mode === "credits" && now - modeStartedAt >= 10000) {
-        mode = "fade";
-        modeStartedAt = now;
-      } else if (mode === "fade" && now - modeStartedAt >= 2000) {
-        resetToDarkStart(now);
+      } else if (mode === "ending") {
+        updateEnding(now, delta, pressed);
       }
 
       if (mode === "letGo") {
         blackLevel = clamp((now - modeStartedAt) / LET_GO_FADE_MS, 0, 1);
-      } else {
+      } else if (mode !== "ending") {
         blackLevel = Math.max(0, blackLevel - delta / BLACK_LIFT_MS);
       }
 
@@ -593,7 +701,8 @@
       }
       hardPressWasDown = hardPressDown;
 
-      const creditVisible = mode === "credits" || mode === "fade";
+      const creditVisible = mode === "ending"
+        && (endingState === "CREDITS" || endingState === "RESET");
       credits.classList.toggle("visible", creditVisible);
       credits.setAttribute("aria-hidden", String(!creditVisible));
       updatePressureFeedback(fresh);
@@ -912,8 +1021,8 @@
       if (fullBrightnessStartedAt === null) return;
       const elapsed = now - fullBrightnessStartedAt;
       let opacity = smoothstep(9000, 12000, elapsed) * 0.72;
-      if (mode === "morning") {
-        opacity *= 1 - clamp((now - modeStartedAt) / 15000, 0, 1);
+      if (mode === "ending") {
+        opacity *= 1 - morningProgress(now);
       } else if (mode !== "lighting" && mode !== "night" && mode !== "letGo") {
         opacity = 0;
       }
@@ -926,23 +1035,101 @@
       context.restore();
     }
 
-    function drawMorning(layout, progress) {
+    function mixColor(from, to, amount) {
+      return from.map((value, index) => Math.round(value + (to[index] - value) * amount));
+    }
+
+    function drawMoonToSun(layout, progress, pixelRatio) {
+      // The painted crescent: outer disc and the darker inner disc that makes
+      // the crescent, measured on starry-night.jpg (fractions of the painting).
+      const moonX = layout.x + layout.width * MOON.x;
+      const moonY = layout.y + layout.height * MOON.y;
+      const radius = layout.width * MOON.radius;
+
+      // One continuous change: the crescent fades in over the painted moon,
+      // then its dark part shrinks and fades until the disc is full and round.
+      const appear = smoothstep(0, 0.18, progress);
+      const fill = smoothstep(0.08, 0.92, progress);
+      const warm = smoothstep(0, 1, progress);
+      const [r, g, b] = mixColor(MOON_COLOR, SUN_COLOR, warm);
+      if (appear <= 0) return;
+
+      // Glow: grows larger and softer; "screen" keeps the brushstrokes visible.
+      const glowRadius = radius * (1.6 + warm * 2.2);
+      const glow = context.createRadialGradient(moonX, moonY, radius * 0.6, moonX, moonY, glowRadius);
+      glow.addColorStop(0, `rgb(${r} ${g} ${b} / ${(0.42 - warm * 0.12) * appear})`);
+      glow.addColorStop(0.45, `rgb(${r} ${g} ${b} / ${(0.14 + warm * 0.06) * appear})`);
+      glow.addColorStop(1, `rgb(${r} ${g} ${b} / 0)`);
+      context.save();
+      context.globalCompositeOperation = "screen";
+      context.fillStyle = glow;
+      context.beginPath();
+      context.arc(moonX, moonY, glowRadius, 0, Math.PI * 2);
+      context.fill();
+      context.restore();
+
+      // Disc with the dark part cut out, drawn on its own canvas.
+      const box = Math.ceil(radius * 2.6);
+      const boxX = moonX - box / 2;
+      const boxY = moonY - box / 2;
+      const size = Math.max(1, Math.round(box * pixelRatio));
+      if (sunCanvas.width !== size || sunCanvas.height !== size) {
+        sunCanvas.width = size;
+        sunCanvas.height = size;
+      }
+      sunContext.setTransform(pixelRatio, 0, 0, pixelRatio, -boxX * pixelRatio, -boxY * pixelRatio);
+      sunContext.clearRect(boxX, boxY, box, box);
+      const disc = sunContext.createRadialGradient(moonX, moonY, 0, moonX, moonY, radius);
+      disc.addColorStop(0, `rgb(${Math.min(255, r + 10)} ${Math.min(255, g + 22)} ${Math.min(255, b + 40)})`);
+      disc.addColorStop(1, `rgb(${r} ${g} ${b})`);
+      sunContext.globalCompositeOperation = "source-over";
+      sunContext.fillStyle = disc;
+      sunContext.beginPath();
+      sunContext.arc(moonX, moonY, radius, 0, Math.PI * 2);
+      sunContext.fill();
+
+      const shadowRadius = radius * MOON.shadowRadius * (1 - fill);
+      if (shadowRadius > 0.5) {
+        sunContext.globalCompositeOperation = "destination-out";
+        sunContext.fillStyle = `rgb(0 0 0 / ${1 - fill * 0.6})`;
+        sunContext.beginPath();
+        sunContext.arc(
+          moonX + radius * MOON.shadowX,
+          moonY + radius * MOON.shadowY,
+          shadowRadius,
+          0,
+          Math.PI * 2
+        );
+        sunContext.fill();
+      }
+
+      sunContext.globalCompositeOperation = "source-over";
+
+      context.save();
+      context.globalAlpha = appear * 0.9;
+      context.filter = `blur(${(radius * (0.03 + warm * 0.07)).toFixed(2)}px)`;
+      context.drawImage(sunCanvas, boxX, boxY, box, box);
+      context.restore();
+
+      // Texture pass on top so the painting's brushstrokes still read through
+      // the moon/sun (light and dark of the strokes only, not their colour).
+      context.save();
+      context.beginPath();
+      context.arc(moonX, moonY, radius * 1.15, 0, Math.PI * 2);
+      context.clip();
+      context.globalCompositeOperation = "soft-light";
+      context.globalAlpha = 0.6 * appear;
+      context.filter = "grayscale(1) contrast(1.5)";
+      context.drawImage(painting, layout.x, layout.y, layout.width, layout.height);
+      context.restore();
+    }
+
+    function drawMorning(layout, progress, pixelRatio) {
       context.save();
       context.fillStyle = `rgba(230, 155, 67, ${0.08 + progress * 0.26})`;
       context.fillRect(0, 0, canvas.clientWidth, canvas.clientHeight);
-
-      const sunX = layout.x + layout.width * 0.91;
-      const sunY = layout.y + layout.height * 0.17;
-      const sunRadius = layout.width * (0.025 + progress * 0.018);
-      const sun = context.createRadialGradient(sunX, sunY, sunRadius * 0.12, sunX, sunY, sunRadius * 2.1);
-      sun.addColorStop(0, `rgba(255, 241, 161, ${0.92 * progress})`);
-      sun.addColorStop(0.42, `rgba(255, 190, 76, ${0.72 * progress})`);
-      sun.addColorStop(1, "rgba(244, 154, 57, 0)");
-      context.fillStyle = sun;
-      context.beginPath();
-      context.arc(sunX, sunY, sunRadius * 2.1, 0, Math.PI * 2);
-      context.fill();
       context.restore();
+      drawMoonToSun(layout, progress, pixelRatio);
     }
 
     function render(now) {
@@ -1018,10 +1205,8 @@
 
       drawNavyLayer(width, height, now);
       drawStars(layout, now);
-      if (mode === "morning" || mode === "credits" || mode === "fade") {
-        drawMorning(layout, mode === "morning"
-          ? clamp((now - modeStartedAt) / 15000, 0, 1)
-          : 1);
+      if (mode === "ending") {
+        drawMorning(layout, morningProgress(now), pixelRatio);
       }
 
       if (blackLevel > 0) {
@@ -1034,8 +1219,9 @@
         context.fillRect(0, 0, width, height);
       }
 
-      if (mode === "fade") {
-        const fade = clamp((now - modeStartedAt) / 2000, 0, 1);
+      if (mode === "ending" && endingState === "RESET") {
+        // Credits have had their full 10 s; now fade them and the screen out.
+        const fade = clamp(endingStateElapsed(now) / ENDING_DURATIONS_MS.RESET, 0, 1);
         context.fillStyle = `rgba(0, 0, 0, ${fade})`;
         context.fillRect(0, 0, width, height);
         credits.style.opacity = String(1 - fade);

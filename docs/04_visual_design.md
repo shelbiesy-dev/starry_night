@@ -39,8 +39,9 @@ Source artwork:
 - Letting go in night mode for 10 s removes all stars and fades the screen to black over 5 s; pressing again lifts the black in 1 s.
 - Fog state: translucent neutral-blue-gray veil over the sky and village.
 - Pencil fault: monochrome sketch treatment derived from the artwork.
-- Morning: warm yellow-orange wash; moon/sun replacement or mask.
-- Credits: high contrast over the morning and final fade.
+- Sunrise: over 15 s a warm yellow-orange morning light comes over the whole painting while the painted crescent moon in the top-right turns into the sun as one smooth change, not an image swap: the dark part of the crescent fills in until it is a full round disc, its colour goes from pale yellow to warm gold, and its glow grows larger and softer. The painting's brushstroke texture stays visible around and through the moon/sun. Once complete, the full morning painting stays completely still on screen for 10 s before the credits.
+- Letting go during the sunrise or the morning: the screen fades toward black over 5 s; pressing again lifts it in 1 s.
+- Credits: high contrast over the morning, fully visible for 10 s, then a 2 s fade to black.
 - End: black fade.
 
 ## Light reveal order

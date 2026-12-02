@@ -33,13 +33,18 @@ The painting fills the screen. The start title and **Connect** button are center
 - In night mode, each new hard press creates 5–8 stars in a loose group in the sky only: four sizes (20%, 50%, 80% and 100% of a base size, with more small ones than big ones), at least 60 px apart and within about 350 px of the group centre, never on the village, hills or cypress tree, mostly white with a soft warm-yellow tint (some slightly more yellow). Each fades in, shines for 1.5–3 s, then fades out.
 - About two in three hard presses also create a one-second diagonal shooting star in the upper sky, and while the pad stays hard-pressed there is at least one shooting star every 3 s.
 - The board LED blinks once when stars appear and twice for a shooting star.
-- Held for 30 s after fully lit: morning comes over 15 s (yellow-orange, the moon becomes the sun), buzzer "ding", closing credits for 10 s, fade to black, back to the start.
+- Held for 30 s after fully lit, the ending runs in three steps, one after the other:
+  - **Sunrise (15 s):** the crescent moon in the top-right turns into the sun as one smooth change (the dark part fills in until it is a full round disc, its colour changes from pale yellow to warm gold, and its glow grows larger and softer, with the painting's brushstrokes still visible), and the whole painting slowly changes into morning light at the same time.
+  - **Morning (10 s):** when the sun is complete, buzzer "ding", and the full morning painting stays completely still on screen for 10 s.
+  - **Credits (10 s):** the closing credits stay fully visible for 10 s, then fade out with the screen to black (2 s), back to the dark start.
+- Let go during Sunrise or Morning (below 500): that step pauses and the screen fades toward black over 5 s. Pressing again (500 or more) lifts the dark in 1 s and continues the step from where it paused. If the screen is fully dark and nobody presses for 10 s, it resets to the dark start (10% brightness).
+- Letting go during the Credits does not stop them.
 - Let go before night mode: lights turn off in reverse, −10% every second (dark in 10 s). Pressing again continues from the current brightness.
 - Let go in night mode: letting go for less than 10 s changes nothing. After 10 s below 500, all stars are removed and the screen fades to black over 5 s. Pressing again (500 or more) during the fade, or within 10 s after it is fully black, goes straight back to night mode (the black lifts in 1 s). If nobody presses for more than 10 s after it is fully black, it resets to the normal dark start at 10% brightness.
 
 ## 7. What turns it on, and what turns it off again?
 
-Pressing 500 or more turns it on. Letting go turns it off in reverse; in night mode, letting go for 10 s fades to black, and after 10 more seconds in black it returns to the dark start. The morning ending returns to the start by itself.
+Pressing 500 or more turns it on. Letting go turns it off in reverse; in night mode, letting go for 10 s fades to black, and after 10 more seconds in black it returns to the dark start. The morning ending returns to the start by itself after the credits; letting go during Sunrise or Morning pauses it and fades toward dark, and 10 s of full dark without a press returns to the dark start.
 
 ## 8. What happens if a second person uses it while it is already running?
 

@@ -80,14 +80,21 @@ Typography: **Inria Serif** for all interface text.
 - No press for more than 10 s after it is fully black: reset to the normal dark start at 10% brightness.
 - The board LED fades out with the screen.
 
-### 7. Morning and credits
+### 7. Ending (SUNRISE → MORNING_HOLD → CREDITS → RESET)
 
-- Morning palette fades in for 15 s.
-- Moon becomes sun.
-- Play one ding.
-- Display the approved closing credits for 10 s.
-- Fade to black.
-- Restart at the initial dark state.
+Each state has its own start time and the next state starts only when the current one's time is finished.
+
+- **SUNRISE, 15 s:** the crescent moon in the top-right turns into the sun as one smooth change (the dark part fills in until it is a full round disc, its colour changes from pale yellow to warm gold, and its glow grows larger and softer, with the painting's brushstrokes still visible); the whole painting slowly changes into morning light at the same time.
+- **MORNING_HOLD, 10 s:** starts when the sun is complete. Play one ding. The full morning painting stays completely still — no colour change, no fading, no credits.
+- **CREDITS, 10 s:** the approved closing credits stay fully visible.
+- **RESET, 2 s:** fade the credits and the screen to black, then restart at the initial dark state.
+
+### 7a. Letting go during the ending
+
+- Below 500 during SUNRISE or MORNING_HOLD: pause the state where it is and fade the screen (and the board LED) toward black over 5 s.
+- 500 or more again while fading or dark: the black lifts in 1 s and the same state continues from where it paused (SUNRISE continues the sunrise; MORNING_HOLD shows the full morning again).
+- Fully dark and no press for 10 s: reset to the dark start at 10% brightness.
+- Letting go during CREDITS does not stop them.
 
 ### 8. Image failure
 

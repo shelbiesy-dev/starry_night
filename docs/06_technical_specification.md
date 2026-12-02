@@ -54,8 +54,9 @@ The pressure module uses active-high behavior in the opposite direction from use
 - Night-mode let-go: 10 s below 500, then all stars removed and a 5 s fade to black; a press of 500 or more within the fade or the following 10 s of black returns to night mode (black lifts in 1 s, morning clock set as if the navy layer had just come in); otherwise reset to the 10% dark start.
 - Serial-loss LED breath: 2 s cycle.
 - Serial recovery check: 1 s.
-- Morning transition: 15 s.
-- Credits: 10 s.
+- Ending state machine (`ENDING_DURATIONS_MS`): SUNRISE 15 s → MORNING_HOLD 10 s (ding on entry) → CREDITS 10 s → RESET 2 s. Each state stores its own start time from `performance.now()`; the next state starts only when the current state's elapsed time reaches its duration. No `setTimeout`/`setInterval` or CSS animation drives the ending; the credits' only CSS is a 350 ms opacity transition when they appear.
+- Let go in SUNRISE or MORNING_HOLD: the state's clock is frozen (its start time is shifted by the paused time on resume), black fades in over 5 s and lifts in 1 s on a new press; 10 s fully dark without a press resets to the 10% dark start. CREDITS and RESET ignore pressure.
+- Every state change, let-go, return and reset is logged to the console as `[ending] …` with seconds.
 - Sky drift: 2 px/s.
 
 ## Rendering model
@@ -63,7 +64,8 @@ The pressure module uses active-high behavior in the opposite direction from use
 - The original artwork is a source image, not a generated substitute.
 - Brightness and reveal masks should be composited over the painting.
 - The sky drift is a small continuous image or layer transform.
-- Morning is a separate timed color and sun/moon treatment.
+- Morning is a separate timed color and moon-to-sun treatment, drawn over the painted crescent at (0.906, 0.176) of the painting, radius 0.055 of its width. The crescent is a disc minus a darker inner disc (offset +0.27, −0.24 radii, radius 0.72 radii). Over the 15 s SUNRISE the inner disc shrinks and fades until the disc is full, the colour moves from pale yellow `rgb(250, 240, 176)` to warm gold `rgb(255, 184, 62)`, and the glow (drawn with `screen` blending) grows from 1.6 to 3.8 radii while its edge softens. A greyscale `soft-light` pass of the painting keeps the brushstrokes visible through it.
+- MORNING_HOLD, CREDITS and RESET draw the morning at full progress, so nothing changes colour after the sun is complete.
 - The navy layer uses the canvas `luminosity` blend mode. Stars and shooting-star trails are drawn over it and constrained to the upper sky, away from the cypress, hills, and village.
 
 ## Serial recovery
