@@ -53,15 +53,17 @@ Typography: **Inria Serif** for all interface text.
 
 ### 5. Hard press
 
-- At or above 2500, while already lit, stars and house lights twinkle every 0.5 s.
-- Board LED blinks at 0.5 s.
+- Nine seconds after the full-light ding, fade a deep navy luminosity layer in over 3 s.
+- Once the layer is fully in, each new press at or above 2500 while fully lit creates 5–8 new sharp white stars at random positions in the sky only. Each fades in, shines for 1.5–3 s, then fades out.
+- About one in three hard presses also creates a diagonal shooting star across the upper sky in about 1 s.
+- Board LED blinks once when stars appear and twice for a shooting star.
 - The hard-press state does not change the 100% brightness gate.
 
 ### 6. Fully lit
 
 - One completion ding.
 - Sky drift begins at approximately 2 px/s.
-- Press at or above 2500 can trigger twinkle.
+- A new press at or above 2500, after the navy layer is fully in, creates stars.
 - Hold full brightness for 30 s to enter morning.
 
 ### 7. Morning and credits

@@ -22,7 +22,7 @@ The pressure module uses active-high behavior in the opposite direction from use
 - LED command behavior:
   - proportional brightness during lighting
   - off when idle/dark
-  - 0.5 s blink during hard-pressure twinkle
+  - one blink for each new star burst and two blinks for a shooting star
   - breathing every 2 s in serial-loss state
 - The board also breathes its LED locally if no LED command arrives for 3 s, so the indication continues if the serial link drops while the board remains powered.
 
@@ -45,7 +45,9 @@ The pressure module uses active-high behavior in the opposite direction from use
 - Sensor samples: every 50 ms.
 - Brightness increase: 5% per second.
 - Brightness decrease: 10% per second.
-- Twinkle and LED blink: 0.5 s.
+- Navy luminosity layer: starts 9 s after the full-light ding and fades in over 3 s.
+- Stars: 5–8 per hard-press edge, sky-only, with 1.5–3 s shine duration plus fade-in/out.
+- Shooting star: approximately one-second diagonal traversal, on about one in three hard presses.
 - Serial-loss LED breath: 2 s cycle.
 - Serial recovery check: 1 s.
 - Morning transition: 15 s.
@@ -58,7 +60,7 @@ The pressure module uses active-high behavior in the opposite direction from use
 - Brightness and reveal masks should be composited over the painting.
 - The sky drift is a small continuous image or layer transform.
 - Morning is a separate timed color and sun/moon treatment.
-- A hard-press twinkle uses isolated highlights on stars and house windows.
+- The navy layer uses the canvas `luminosity` blend mode. Stars and shooting-star trails are drawn over it and constrained to the upper sky, away from the cypress, hills, and village.
 
 ## Serial recovery
 

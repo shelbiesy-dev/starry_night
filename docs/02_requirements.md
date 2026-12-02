@@ -15,8 +15,8 @@
 | FR-09 | Decrease visible brightness by 10 percentage points each second while pressure is below 500. |
 | FR-10 | Reveal lights in windows, then surrounding areas, then stars. |
 | FR-11 | At 100% brightness, play one "ding", drift the oil-paint sky 2 px/s, and begin the held-duration timer. |
-| FR-12 | Twinkle stars and house lights every 0.5 s during hard press at or above 2500. |
-| FR-13 | Blink the board LED every 0.5 s at the same time as the hard-press twinkle state. |
+| FR-12 | Nine seconds after the full-light ding, fade in a deep navy luminosity layer over 3 s. Once it is fully visible, each new fully lit hard press at or above 2500 creates 5–8 random sharp white stars in the sky only; each fades in, shines for 1.5–3 s, and fades out. |
+| FR-13 | About one in three hard presses also creates a one-second diagonal shooting star in the upper sky. Blink the board LED once for new stars and twice for a shooting star. |
 | FR-14 | After 30 s at full brightness, run the 15 s morning transition and then the 10 s credits. |
 | FR-15 | Fade to black after credits and reset to the initial 10% dark state. |
 | FR-16 | Never display a number on screen; an optional pressure indicator is a soft glow that grows with pressure, not a number or numbered bar. |

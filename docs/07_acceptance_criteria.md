@@ -25,8 +25,10 @@
 
 - [ ] The completion ding fires exactly once at 100%.
 - [ ] Sky drift begins at 100% and visually moves 2 px/s.
-- [ ] Pressure at or above 2500 twinkles stars and windows every 0.5 s.
-- [ ] The board LED blinks every 0.5 s during hard press.
+- [ ] Nine seconds after the full-light ding, a deep navy luminosity layer fades in over 3 s and leaves the painting visible underneath.
+- [ ] After the layer is fully in, each new fully lit hard press at or above 2500 creates 5–8 sharp white stars at random sky-only positions; each fades in, shines for 1.5–3 s, then fades out.
+- [ ] About one in three hard presses creates a thin-tailed shooting star crossing the upper sky diagonally in about 1 s.
+- [ ] The board LED blinks once when stars appear and twice for a shooting star.
 - [ ] Holding fully lit for 30 s starts morning.
 - [ ] Morning lasts 15 s and includes a yellow-orange palette and sun/moon change.
 - [ ] Approved credits remain visible for 10 s.

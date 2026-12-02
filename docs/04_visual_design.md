@@ -31,7 +31,9 @@ Source artwork:
 
 - Connected interactive idle: 10% effective brightness. Before permission, keep the painting very dark beneath the dark overlay, as shown in the start-screen reference.
 - Lit painting: progressively recover the blue, yellow, cream, and cypress silhouette palette.
-- Hard press: subtle 0.5 s twinkles on stars and house windows.
+- Nine seconds after the full-light ding, fade a deep navy luminosity layer over the painting across 3 s, keeping the artwork visible but darkened.
+- After the layer is fully in, hard presses while fully lit create 5–8 sharp white stars at random upper-sky positions only. Each has a crisp bright center, faint blue-white glow, and thin rays; stars fade in, shine for 1.5–3 s, then fade out.
+- About one in three hard presses adds a thin-tailed diagonal shooting star across the upper sky in about 1 s.
 - Fog state: translucent neutral-blue-gray veil over the sky and village.
 - Pencil fault: monochrome sketch treatment derived from the artwork.
 - Morning: warm yellow-orange wash; moon/sun replacement or mask.

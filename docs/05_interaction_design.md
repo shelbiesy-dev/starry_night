@@ -8,7 +8,7 @@ The visitor presses and holds the round pressure pad.
 |---|---|
 | 0–499 | No lighting activation; always dim by 10% per second until brightness reaches 10% |
 | 500–2499 | Light press; raise brightness |
-| 2500–3999 | Hard press; twinkle while fully lit |
+| 2500–3999 | Hard press; create stars after the navy layer is fully in |
 | 4000+ for 30 s | Pressure fault sketch state |
 
 The board reports the inverted pressure value from 0 to 4095.
@@ -25,8 +25,10 @@ The board reports the inverted pressure value from 0 to 4095.
 2. Fire the completion ding once.
 3. Begin 2 px/s sky drift.
 4. Start the 30 s full-lit hold timer.
-5. While at 100%, hard pressure can twinkle every 0.5 s.
-6. A release does not preserve the 30 s timer; return to the normal dimming state.
+5. Nine seconds after the ding, fade in the deep navy luminosity layer over 3 s.
+6. Once that layer is fully in, each new hard press at or above 2500 creates 5–8 sky-only stars. Each fades in, shines for 1.5–3 s, then fades out. About one in three presses also creates a one-second shooting star.
+7. Blink the board LED once for new stars and twice for a shooting star.
+8. A release does not preserve the 30 s timer; return to the normal dimming state.
 
 ## Ending sequence
 

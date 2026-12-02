@@ -281,6 +281,9 @@
     const revealCanvas = document.createElement("canvas");
     const revealContext = revealCanvas.getContext("2d");
     const encoder = new TextEncoder();
+    const stars = [];
+    const shootingStars = [];
+    const ledBlinkQueue = [];
 
     let imageReady = false;
     let imageFailed = false;
@@ -302,6 +305,8 @@
     let outputQueue = Promise.resolve();
     let lastLedValue = -1;
     let lastLedSentAt = 0;
+    let activeLedBlink = null;
+    let hardPressWasDown = false;
     let signalLost = false;
     let notice = "";
     let noticeUntil = 0;
@@ -346,15 +351,32 @@
       sendBoardCommand("BEEP");
     }
 
+    function queueLedBlink(count) {
+      ledBlinkQueue.push(count);
+    }
+
     function updateLed(now, fresh) {
       let output;
       if (!fresh) {
+        activeLedBlink = null;
+        ledBlinkQueue.length = 0;
         const phase = (now % 2000) / 2000;
         output = Math.round((0.5 - 0.5 * Math.cos(phase * Math.PI * 2)) * 120);
-      } else if (mode === "night" && brightness >= 100 && pressure >= HARD_PRESS_THRESHOLD) {
-        output = Math.floor(now / 500) % 2 === 0 ? 255 : 0;
       } else {
-        output = Math.round(clamp((brightness - 10) / 90, 0, 1) * 255);
+        const baseOutput = Math.round(clamp((brightness - 10) / 90, 0, 1) * 255);
+        if (activeLedBlink && now - activeLedBlink.startedAt >= activeLedBlink.count * 300) {
+          activeLedBlink = null;
+        }
+        if (!activeLedBlink && ledBlinkQueue.length > 0) {
+          activeLedBlink = { count: ledBlinkQueue.shift(), startedAt: now };
+        }
+
+        if (activeLedBlink) {
+          const blinkPhase = Math.floor((now - activeLedBlink.startedAt) / 150) % 2;
+          output = blinkPhase === 0 ? 0 : baseOutput;
+        } else {
+          output = baseOutput;
+        }
       }
 
       const changed = (output === 0 && lastLedValue !== 0) || Math.abs(output - lastLedValue) >= 4;
@@ -407,6 +429,24 @@
       pressureFault = now - pressureFaultStartedAt >= 30000;
     }
 
+    function triggerStarBurst(now) {
+      const layout = imagePlacement(canvas.clientWidth, canvas.clientHeight);
+      const count = 5 + Math.floor(Math.random() * 4);
+      for (let index = 0; index < count; index += 1) {
+        const star = createStar(layout, now);
+        if (star) stars.push(star);
+      }
+      queueLedBlink(1);
+
+      if (Math.random() < 1 / 3) {
+        const shootingStar = createShootingStar(layout, now);
+        if (shootingStar) {
+          shootingStars.push(shootingStar);
+          queueLedBlink(2);
+        }
+      }
+    }
+
     function updateExperience(now, delta) {
       const fresh = isDataFresh(now);
       if (!fresh) pressure = 0;
@@ -453,6 +493,21 @@
         fullBrightnessStartedAt = null;
         completionDingSent = false;
       }
+
+      const hardPressDown = fresh && pressure >= HARD_PRESS_THRESHOLD;
+      const navyLayerReady = fullBrightnessStartedAt !== null
+        && now - fullBrightnessStartedAt >= 12000;
+      if (
+        hardPressDown
+        && !hardPressWasDown
+        && mode === "night"
+        && brightness >= 100
+        && navyLayerReady
+        && imageReady
+      ) {
+        triggerStarBurst(now);
+      }
+      hardPressWasDown = hardPressDown;
 
       const creditVisible = mode === "credits" || mode === "fade";
       credits.classList.toggle("visible", creditVisible);
@@ -533,38 +588,191 @@
       }
     }
 
-    function drawTwinkle(layout, x, y, radius, alpha) {
-      const centerX = layout.x + layout.width * x;
-      const centerY = layout.y + layout.height * y;
-      const glow = context.createRadialGradient(centerX, centerY, 0, centerX, centerY, radius);
-      glow.addColorStop(0, `rgb(255 246 196 / ${alpha})`);
-      glow.addColorStop(0.25, `rgb(255 224 130 / ${alpha * 0.72})`);
-      glow.addColorStop(1, "rgb(255 207 94 / 0)");
-      context.fillStyle = glow;
-      context.beginPath();
-      context.arc(centerX, centerY, radius, 0, Math.PI * 2);
-      context.fill();
+    function getSafeSkyRanges(layout) {
+      const visibleLeft = clamp(-layout.x / layout.width, 0, 1);
+      const visibleRight = clamp((canvas.clientWidth - layout.x) / layout.width, 0, 1);
+      return [
+        { left: visibleLeft, right: Math.min(visibleRight, 0.14) },
+        { left: Math.max(visibleLeft, 0.38), right: visibleRight }
+      ].filter((range) => range.right > range.left);
     }
 
-    function drawTwinkles(layout, now) {
-      if (mode !== "night" || brightness < 100 || pressure < HARD_PRESS_THRESHOLD || Math.floor(now / 500) % 2 !== 0) {
-        return;
+    function randomSkyPoint(layout) {
+      const ranges = getSafeSkyRanges(layout);
+      if (ranges.length === 0) return null;
+      const totalWidth = ranges.reduce((sum, range) => sum + range.right - range.left, 0);
+      let offset = Math.random() * totalWidth;
+      let x = ranges[0].left;
+      for (const range of ranges) {
+        const rangeWidth = range.right - range.left;
+        if (offset <= rangeWidth) {
+          x = range.left + offset;
+          break;
+        }
+        offset -= rangeWidth;
       }
 
-      const stars = [
-        [0.11, 0.06], [0.23, 0.17], [0.35, 0.04], [0.48, 0.08],
-        [0.71, 0.08], [0.91, 0.17], [0.69, 0.34], [0.33, 0.49]
-      ];
-      const radius = Math.max(9, layout.width * 0.012);
-      for (const [x, y] of stars) drawTwinkle(layout, x, y, radius, 0.95);
+      const visibleBottom = Math.min(0.48, canvas.clientHeight / layout.height);
+      const y = 0.025 + Math.random() * Math.max(0, visibleBottom - 0.025);
+      return { x, y };
+    }
 
-      const windows = [
-        [0.48, 0.91], [0.56, 0.93], [0.64, 0.91],
-        [0.72, 0.94], [0.81, 0.91], [0.90, 0.94]
-      ];
-      for (const [x, y] of windows) {
-        drawTwinkle(layout, x, y, Math.max(5, layout.width * 0.006), 0.85);
+    function createStar(layout, now) {
+      const point = randomSkyPoint(layout);
+      if (!point) return null;
+      const { x, y } = point;
+      return {
+        x,
+        y,
+        radius: 1.2 + Math.random() * 0.8,
+        glowRadius: 7 + Math.random() * 5,
+        startAt: now + Math.random() * 250,
+        fadeInDuration: 220 + Math.random() * 180,
+        shineDuration: 1500 + Math.random() * 1500,
+        fadeOutDuration: 400 + Math.random() * 350
+      };
+    }
+
+    function drawStar(layout, star, now) {
+      const elapsed = now - star.startAt;
+      const fadeInEnd = star.fadeInDuration;
+      const shineEnd = fadeInEnd + star.shineDuration;
+      const fadeOutEnd = shineEnd + star.fadeOutDuration;
+      if (elapsed < 0 || elapsed >= fadeOutEnd) return;
+
+      let alpha;
+      if (elapsed < fadeInEnd) {
+        alpha = smoothstep(0, fadeInEnd, elapsed);
+      } else if (elapsed < shineEnd) {
+        alpha = 1;
+      } else {
+        alpha = 1 - smoothstep(shineEnd, fadeOutEnd, elapsed);
       }
+
+      const centerX = layout.x + layout.width * star.x;
+      const centerY = layout.y + layout.height * star.y;
+      context.save();
+      context.globalAlpha = alpha;
+      const glow = context.createRadialGradient(centerX, centerY, 0, centerX, centerY, star.glowRadius);
+      glow.addColorStop(0, "rgb(225 241 255 / 0.22)");
+      glow.addColorStop(0.35, "rgb(206 230 255 / 0.10)");
+      glow.addColorStop(1, "rgb(206 230 255 / 0)");
+      context.fillStyle = glow;
+      context.beginPath();
+      context.arc(centerX, centerY, star.glowRadius, 0, Math.PI * 2);
+      context.fill();
+
+      const rayLength = star.radius * 3.2;
+      context.strokeStyle = "rgb(230 243 255 / 0.72)";
+      context.lineWidth = 0.65;
+      context.beginPath();
+      context.moveTo(centerX - rayLength, centerY);
+      context.lineTo(centerX + rayLength, centerY);
+      context.moveTo(centerX, centerY - rayLength);
+      context.lineTo(centerX, centerY + rayLength);
+      context.stroke();
+
+      context.fillStyle = "#fff";
+      context.beginPath();
+      context.arc(centerX, centerY, star.radius, 0, Math.PI * 2);
+      context.fill();
+      context.restore();
+    }
+
+    function createShootingStar(layout, now) {
+      const ranges = getSafeSkyRanges(layout);
+      if (ranges.length === 0) return null;
+      const range = ranges[Math.floor(Math.random() * ranges.length)];
+      const rangeWidth = range.right - range.left;
+      return {
+        startX: range.left + rangeWidth * (0.78 + Math.random() * 0.18),
+        startY: 0.035 + Math.random() * 0.1,
+        endX: range.left + rangeWidth * (0.08 + Math.random() * 0.22),
+        endY: 0.22 + Math.random() * 0.16,
+        startAt: now,
+        duration: 1000
+      };
+    }
+
+    function drawStars(layout, now) {
+      for (let index = stars.length - 1; index >= 0; index -= 1) {
+        const star = stars[index];
+        const lifetime = star.fadeInDuration + star.shineDuration + star.fadeOutDuration;
+        if (now - star.startAt >= lifetime) {
+          stars.splice(index, 1);
+        } else {
+          drawStar(layout, star, now);
+        }
+      }
+
+      for (let index = shootingStars.length - 1; index >= 0; index -= 1) {
+        const star = shootingStars[index];
+        const progress = clamp((now - star.startAt) / star.duration, 0, 1);
+        if (progress >= 1) {
+          shootingStars.splice(index, 1);
+          continue;
+        }
+
+        const headX = star.startX + (star.endX - star.startX) * progress;
+        const headY = star.startY + (star.endY - star.startY) * progress;
+        const tailProgress = Math.max(0, progress - 0.22);
+        const tailX = star.startX + (star.endX - star.startX) * tailProgress;
+        const tailY = star.startY + (star.endY - star.startY) * tailProgress;
+        const tail = context.createLinearGradient(
+          layout.x + tailX * layout.width,
+          layout.y + tailY * layout.height,
+          layout.x + headX * layout.width,
+          layout.y + headY * layout.height
+        );
+        tail.addColorStop(0, "rgb(215 235 255 / 0)");
+        tail.addColorStop(1, "rgb(245 250 255 / 0.9)");
+        context.save();
+        context.strokeStyle = tail;
+        context.lineWidth = 1.2;
+        context.beginPath();
+        context.moveTo(layout.x + tailX * layout.width, layout.y + tailY * layout.height);
+        context.lineTo(layout.x + headX * layout.width, layout.y + headY * layout.height);
+        context.stroke();
+
+        const headRadius = 2.2;
+        const glow = context.createRadialGradient(
+          layout.x + headX * layout.width,
+          layout.y + headY * layout.height,
+          0,
+          layout.x + headX * layout.width,
+          layout.y + headY * layout.height,
+          7
+        );
+        glow.addColorStop(0, "rgb(255 255 255 / 0.95)");
+        glow.addColorStop(1, "rgb(215 235 255 / 0)");
+        context.fillStyle = glow;
+        context.beginPath();
+        context.arc(layout.x + headX * layout.width, layout.y + headY * layout.height, headRadius * 3, 0, Math.PI * 2);
+        context.fill();
+        context.fillStyle = "#fff";
+        context.beginPath();
+        context.arc(layout.x + headX * layout.width, layout.y + headY * layout.height, headRadius, 0, Math.PI * 2);
+        context.fill();
+        context.restore();
+      }
+    }
+
+    function drawNavyLayer(width, height, now) {
+      if (fullBrightnessStartedAt === null) return;
+      const elapsed = now - fullBrightnessStartedAt;
+      let opacity = smoothstep(9000, 12000, elapsed) * 0.72;
+      if (mode === "morning") {
+        opacity *= 1 - clamp((now - modeStartedAt) / 15000, 0, 1);
+      } else if (mode !== "night") {
+        opacity = 0;
+      }
+      if (opacity <= 0) return;
+
+      context.save();
+      context.globalCompositeOperation = "luminosity";
+      context.fillStyle = `rgba(5, 14, 43, ${opacity})`;
+      context.fillRect(0, 0, width, height);
+      context.restore();
     }
 
     function drawMorning(layout, progress) {
@@ -656,7 +864,8 @@
         0
       );
 
-      drawTwinkles(layout, now);
+      drawNavyLayer(width, height, now);
+      drawStars(layout, now);
       if (mode === "morning" || mode === "credits" || mode === "fade") {
         drawMorning(layout, mode === "morning"
           ? clamp((now - modeStartedAt) / 15000, 0, 1)

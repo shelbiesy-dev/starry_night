@@ -1,7 +1,7 @@
 # Overview — Starry Night, Held Still
 
 1. What is it, in one sentence?
-A web page where Van Gogh's Starry Night slowly lights up while you press a pressure sensor, and twinkles when you press hard, so the sky only comes back when you stop and stay with it.
+A web page where Van Gogh's Starry Night slowly lights up while you press a pressure sensor, and gains stars when you press hard, so the sky only comes back when you stop and stay with it.
 
 2. Who uses it, and what do they do?
 One visitor at a laptop. They press the round pressure pad with a finger and hold it. They can press lightly or hard.
@@ -10,7 +10,7 @@ One visitor at a laptop. They press the round pressure pad with a finger and hol
 How hard the pad is pressed, as a number from 0 to 4095, read by the ESP32 every 50 ms and sent to the page over USB.
 
 4. What does it do back, and where?
-On the screen: the painting lights up, moves and twinkles. On the board: an LED gets brighter with the painting and blinks when it twinkles, and a buzzer plays a "ding". The page tells the board when to do both.
+On the screen: the painting lights up, moves and gains stars. On the board: an LED gets brighter with the painting and gives a short blink when stars appear, and a buzzer plays a "ding". The page tells the board when to do both.
 
 5. What does the screen show before anyone does anything?
 The painting at 10% brightness, almost dark, with no text. LED off.
@@ -20,7 +20,9 @@ The painting at 10% brightness, almost dark, with no text. LED off.
 - Hard press: 2500 or more.
 - Lighting up: brightness +5% every second, full in 20 s, starting from the windows of the houses, then around them, then the stars.
 - When fully lit: buzzer "ding" once, the oil-paint sky drifts 2 px per second.
-- Hard press while fully lit: stars and house lights twinkle every 0.5 s, LED blinks every 0.5 s.
+- Nine seconds after the full-light ding, a deep navy luminosity layer fades in over 3 s.
+- Once the layer is fully in, each new hard press creates 5–8 sharp white stars at random positions in the sky only. Each shines for 1.5–3 s between fade-in and fade-out.
+- About one in three hard presses creates a one-second diagonal shooting star in the upper sky. The LED blinks once for new stars and twice for a shooting star.
 - Held for 30 s after fully lit: morning comes over 15 s (yellow-orange, the moon becomes the sun), buzzer "ding", closing credits for 10 s, fade to black, back to the start.
 - Let go: lights turn off in reverse, −10% every second (dark in 10 s). Pressing again continues from the current brightness.
 
