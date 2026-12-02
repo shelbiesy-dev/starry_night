@@ -4,9 +4,9 @@
 
 | ID | Requirement |
 |---|---|
-| FR-01 | Display the painting in an inset frame over a neutral background. |
-| FR-02 | Start at 10% visual brightness with the LED off and no active animation. |
-| FR-03 | Provide a top-left Web Serial Connect control in Chrome and Edge. |
+| FR-01 | Display the painting edge-to-edge, filling the viewport without distortion. |
+| FR-02 | Start the connected interactive scene at 10% brightness with the LED off and no active animation. |
+| FR-03 | Show the centered start screen on every page load until **Connect** is clicked; reuse a previously allowed port via `navigator.serial.getPorts()`, or show the port picker when none is allowed. |
 | FR-04 | Read pressure over USB every 50 ms and keep the latest valid value. |
 | FR-05 | Convert ESP32 raw values to pressure with `4095 - raw`. |
 | FR-06 | Activate when pressure reaches 500. |

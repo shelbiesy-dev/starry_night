@@ -4,8 +4,8 @@
 
 | State | Displayed text |
 |---|---|
-| Initial | Optional soft pressure glow; no main instruction or numbers |
-| Disconnected | Top-left **Connect** button |
+| Initial | Centered "The Night is Hidden / Connect the Star" title and **Connect** button over the darkened painting; remains until clicked |
+| Connection in progress | Keep the start screen visible while reusing an allowed port or showing the port picker |
 | Unsupported browser | "Please open this page in Chrome or Edge." |
 | Serial image failure | "The canvas is empty. Please reload." |
 | Lost board data | "The night is hidden. Connect the star." |
@@ -19,14 +19,19 @@ Typography: **Inria Serif** for all interface text.
 ### 1. Boot
 
 - Load `board/web/starry-night.jpg`.
-- Render the painting in its inset frame.
-- Use 10% brightness.
+- Render the painting edge-to-edge, filling the viewport without distortion.
+- Use the darkened start-screen treatment until a connection succeeds; then use 10% brightness.
 - Keep LED off.
 - Reset all timers and ending state.
+- Show the centered welcome overlay on every page load, even if a board was previously allowed.
+- On **Connect** click, query `navigator.serial.getPorts()` and open a previously allowed port; only request a port if none is allowed.
+- Hide the welcome overlay only after the port opens successfully; use 10% brightness as the interactive idle level.
 
 ### 2. Disconnected
 
-- Show the top-left Connect button.
+- Keep the centered start screen and **Connect** button visible until a successful connection.
+- If an allowed board exists, connect to it on click without opening the port picker.
+- Otherwise, show the port picker on click.
 - A lost-data state is detected only after three seconds without a valid board reading.
 - Fog is shown over the painting.
 - Board LED breathes on a two-second cycle.

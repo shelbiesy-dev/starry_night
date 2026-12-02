@@ -60,36 +60,60 @@
       height: 100%;
     }
 
-    #connect {
+    #welcome {
       position: absolute;
       z-index: 2;
-      top: 16px;
-      left: 16px;
-      min-height: 42px;
-      padding: 8px 17px;
-      border: 1px solid rgb(247 239 218 / 58%);
-      border-radius: 2px;
-      background: rgb(25 31 37 / 78%);
-      color: #f7f0df;
-      font: 400 16px/1.2 "Inria Serif", Georgia, serif;
-      letter-spacing: 0.02em;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: rgb(4 13 31 / 55%);
+      text-align: center;
+    }
+
+    #welcome[hidden],
+    #connect[hidden] {
+      display: none;
+    }
+
+    #welcome-content {
+      width: min(100%, 640px);
+      transform: translateY(16%);
+    }
+
+    #welcome-title {
+      margin: 0 0 16px;
+      color: #fff;
+      font-size: 48pt;
+      font-weight: 400;
+      line-height: 1.14;
+      text-shadow: 0 2px 12px rgb(0 0 0 / 40%);
+    }
+
+    #connect {
+      width: fit-content;
+      padding: clamp(18px, 2.4vw, 28px) clamp(32px, 6.84vw, 80px);
+      border: 0;
+      border-radius: 28px;
+      background: rgb(164 169 170 / 48%);
+      color: #fff;
+      font: 400 32px/1.2 "Inria Serif", Georgia, serif;
       cursor: pointer;
-      backdrop-filter: blur(7px);
-      transition: background-color 180ms ease, border-color 180ms ease;
+      backdrop-filter: blur(3px);
+      transition: background-color 180ms ease;
     }
 
     #connect:hover:not(:disabled) {
-      background: rgb(52 62 68 / 92%);
-      border-color: #e7d8a6;
+      background: rgb(190 194 193 / 58%);
     }
 
     #connect:focus-visible {
       outline: 2px solid #f4d781;
-      outline-offset: 3px;
+      outline-offset: 4px;
     }
 
     #connect:disabled {
-      cursor: default;
+      cursor: wait;
       opacity: 0.82;
     }
 
@@ -170,12 +194,13 @@
     }
 
     @media (max-width: 600px) {
-      #connect {
-        top: 11px;
-        left: 11px;
-        min-height: 40px;
-        padding: 7px 13px;
-        font-size: 15px;
+      #welcome {
+        padding: 20px;
+      }
+
+      #welcome-title {
+        margin-bottom: 16px;
+        font-size: clamp(30px, 9vw, 48pt);
       }
 
       #pressure-glow {
@@ -215,7 +240,12 @@
 <body>
   <main id="stage">
     <canvas id="painting" aria-label="Vincent van Gogh's Starry Night"></canvas>
-    <button id="connect" type="button">Connect</button>
+    <section id="welcome" aria-label="Connect to the star">
+      <div id="welcome-content">
+        <h1 id="welcome-title">The Night is Hidden<br>Connect the Star</h1>
+        <button id="connect" type="button">Connect</button>
+      </div>
+    </section>
     <div id="pressure-glow" aria-hidden="true"></div>
     <p id="message" role="status" aria-live="polite"></p>
     <div id="credits" aria-hidden="true">
@@ -242,6 +272,7 @@
     const DATA_TIMEOUT_MS = 3000;
     const canvas = document.querySelector("#painting");
     const context = canvas.getContext("2d");
+    const welcome = document.querySelector("#welcome");
     const connectButton = document.querySelector("#connect");
     const message = document.querySelector("#message");
     const pressureGlow = document.querySelector("#pressure-glow");
@@ -265,7 +296,9 @@
     let mode = "night";
     let modeStartedAt = 0;
     let serialWriter = null;
+    let authorizedPort = null;
     let serialSession = 0;
+    let connectionAttempt = false;
     let outputQueue = Promise.resolve();
     let lastLedValue = -1;
     let lastLedSentAt = 0;
@@ -350,7 +383,7 @@
         setMessage("The canvas is empty. Please reload.");
       } else if (!("serial" in navigator)) {
         setMessage("Please open this page in Chrome or Edge.");
-      } else if (signalLost) {
+      } else if (signalLost && authorizedPort) {
         setMessage("The night is hidden. Connect the star.");
       } else if (pressureFault) {
         setMessage("The painting is unfinished. Check the sensor.");
@@ -585,7 +618,8 @@
         ? "grayscale(1) contrast(1.35) brightness(1.12)"
         : "none";
       const progress = clamp((brightness - 10) / 90, 0, 1);
-      const baseFilter = `brightness(${pressureFault ? 0.30 : 0.10})${pressureFault ? " grayscale(1) contrast(1.35)" : ""}`;
+      const baseBrightness = pressureFault ? 0.30 : (welcome.hidden ? 0.10 : 0.34);
+      const baseFilter = `brightness(${baseBrightness})${pressureFault ? " grayscale(1) contrast(1.35)" : ""}`;
       drawImageLayer(layout, baseFilter);
 
       const revealFeather = height * 0.32;
@@ -692,8 +726,6 @@
               console.error("Could not release the serial writer:", error);
             }
           }
-          connectButton.disabled = false;
-          connectButton.textContent = "Connect";
           lastValidDataAt = performance.now() - DATA_TIMEOUT_MS;
           signalLost = true;
           try {
@@ -707,16 +739,10 @@
       }
     }
 
-    async function connectToBoard() {
-      if (!("serial" in navigator)) {
-        setMessage("Please open this page in Chrome or Edge.");
-        return;
-      }
-
-      connectButton.disabled = true;
-      let port;
+    async function openAuthorizedPort(port) {
+      if (connectionAttempt || serialWriter) return false;
+      connectionAttempt = true;
       try {
-        port = await navigator.serial.requestPort();
         await port.open({ baudRate: 115200 });
         if (!port.readable || !port.writable) {
           throw new Error("The selected port does not expose readable and writable streams.");
@@ -729,29 +755,58 @@
         signalLost = false;
         noticeUntil = 0;
         lastLedValue = -1;
-        connectButton.textContent = "Connected";
         const session = ++serialSession;
         void readSerial(port, reader, session);
+        return true;
+      } catch (error) {
+        console.error("Could not connect to the board:", error);
+        showNotice("Could not connect to the star. Please reconnect the board.");
+        if (port.readable && !port.readable.locked && port.writable && !port.writable.locked) {
+          try {
+            await port.close();
+          } catch (closeError) {
+            console.error("Could not close the serial port:", closeError);
+          }
+        }
+        return false;
+      } finally {
+        connectionAttempt = false;
+      }
+    }
+
+    async function connectToBoard() {
+      if (!("serial" in navigator)) {
+        setMessage("Please open this page in Chrome or Edge.");
+        return;
+      }
+
+      connectButton.disabled = true;
+      try {
+        const ports = await navigator.serial.getPorts();
+        authorizedPort = ports[0] || await navigator.serial.requestPort();
+        if (await openAuthorizedPort(authorizedPort)) {
+          welcome.hidden = true;
+        } else {
+          connectButton.disabled = false;
+        }
       } catch (error) {
         connectButton.disabled = false;
-        connectButton.textContent = "Connect";
         if (error.name === "NotFoundError") {
           showNotice("Port selection canceled.");
         } else {
-          console.error("Could not connect to the board:", error);
+          console.error("Could not select the board:", error);
           showNotice("Could not connect to the star. Please try again.");
-          if (port && port.readable && !port.readable.locked && port.writable && !port.writable.locked) {
-            try {
-              await port.close();
-            } catch (closeError) {
-              console.error("Could not close the serial port:", closeError);
-            }
-          }
         }
       }
     }
 
     connectButton.addEventListener("click", connectToBoard);
+
+    if ("serial" in navigator) {
+      navigator.serial.addEventListener("connect", (event) => {
+        if (event.port === authorizedPort) void openAuthorizedPort(event.port);
+      });
+    }
 
     painting.addEventListener("load", () => {
       imageReady = true;
@@ -768,9 +823,6 @@
       canvas.height = 0;
     });
 
-    if (!("serial" in navigator)) {
-      setMessage("Please open this page in Chrome or Edge.");
-    }
     requestAnimationFrame(frame);
   </script>
 </body>

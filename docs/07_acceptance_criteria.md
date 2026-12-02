@@ -2,11 +2,13 @@
 
 ## Initial and connection
 
-- [ ] The app opens with the inset painting at 10% brightness.
+- [ ] After connecting, the interactive scene starts with the painting filling the viewport at 10% brightness.
 - [ ] The board LED is off.
 - [ ] No number is shown on screen; an optional idle pressure indicator is a soft glow that grows with pressure, not a number or numbered bar.
-- [ ] The Connect control is in the top-left and uses Inria Serif.
-- [ ] Chrome or Edge can select and open the ESP32 serial port.
+- [ ] Without an allowed board, the start screen shows the centered title and rounded Connect control over a darkened painting.
+- [ ] Connect uses Inria Serif and the start screen remains visible on every page load until clicked.
+- [ ] Clicking Connect reuses a previously allowed ESP32 port without opening the picker; if none is allowed, it opens the picker.
+- [ ] The start screen disappears only after the port opens successfully, and the interactive painting begins at 10% brightness.
 - [ ] Unsupported browsers show the browser guidance.
 
 ## Pressure and lighting
@@ -43,8 +45,9 @@
 ## Visual
 
 - [ ] The painting is never visibly stretched or distorted.
-- [ ] Desktop framing preserves the original aspect ratio.
+- [ ] Desktop framing fills the viewport and preserves the original aspect ratio.
 - [ ] At 390 px phone width (iPhone 16), the painting fills the screen height and shows its center, including the village and large swirl.
 - [ ] Other small viewports crop only as needed to fill the frame.
 - [ ] Every on-screen text element uses Inria Serif.
-- [ ] The initial screen remains nearly dark and free of large instructional text.
+- [ ] The desktop start-screen title is 48 pt and Connect is 32 px; the button rectangle fits its label and padding.
+- [ ] The initial screen matches the darkened, centered start-screen design.

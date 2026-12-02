@@ -2,7 +2,7 @@
 
 ## Art direction
 
-The experience uses the original *Starry Night* as the sole visual stage. The interface remains restrained: a neutral framed canvas, one small Connect control, tiny pressure feedback, and only necessary error copy.
+The experience uses the original *Starry Night* as the sole visual stage. On the first screen, a dark blue overlay carries a centered two-line title and a large rounded, translucent Connect control, matching the provided reference. After a board is allowed, the control is hidden.
 
 Source artwork:
 
@@ -12,24 +12,24 @@ Source artwork:
 ## Layout
 
 - Full browser viewport.
-- Neutral background surrounding an inset painting frame.
-- Painting frame is the visual focus.
-- **Connect** is top-left.
+- Painting fills the full browser viewport and remains the visual focus.
+- Before board permission, center the title "The Night is Hidden / Connect the Star" above a large rounded **Connect** button.
+- Darken the start screen with a translucent blue overlay.
 - At 390 px phone width (iPhone 16), the painting fills the screen height and shows the center of the painting, including the village and large swirl.
 - A small idle pressure glow may be placed without competing with the artwork. It grows with pressure and never shows a number or numbered bar.
 - Error copy is legible at its visual center or in a reserved lower area where it does not obscure the scene.
 
 ## Frame and image behavior
 
-- Desktop: preserve the painting aspect ratio within the frame.
+- Desktop: fill the viewport, preserve the painting aspect ratio, and crop as needed.
 - Phone at 390 px wide: fill the screen height and center the painting in the frame, showing the village and large swirl.
 - Other small viewports: fill the frame and crop only as needed.
 - Never stretch or distort the artwork.
-- The frame and artwork may share the same proportions, but the outer inset remains visible.
+- The artwork fills the viewport with no inset frame.
 
 ## Color and treatments
 
-- Initial painting: 10% effective brightness, retaining the deep blues and a nearly black sky.
+- Connected interactive idle: 10% effective brightness. Before permission, keep the painting very dark beneath the dark overlay, as shown in the start-screen reference.
 - Lit painting: progressively recover the blue, yellow, cream, and cypress silhouette palette.
 - Hard press: subtle 0.5 s twinkles on stars and house windows.
 - Fog state: translucent neutral-blue-gray veil over the sky and village.
@@ -49,5 +49,7 @@ The sky drift is separate from brightness progression and begins only after full
 ## Typography
 
 - Font: **Inria Serif**.
-- Use one consistent font family for Connect, status copy, pressure feedback, errors, and credits.
-- Keep text quiet and readable; no oversized decorative HUD treatment.
+- Use one consistent font family for the title, Connect, status copy, pressure feedback, errors, and credits.
+- Set the desktop start-screen title to 48 pt and the Connect label to 32 px; scale the title down on narrow screens to prevent overflow.
+- Size the rounded Connect button from its label and padding rather than a fixed width or height.
+- The start title and Connect control are intentionally prominent, as shown in the reference.

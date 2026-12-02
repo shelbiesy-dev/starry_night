@@ -18,9 +18,9 @@ On the screen: the painting lights up, moves and twinkles. On the board: an LED 
 
 ## 5. What does the screen show before anyone does anything?
 
-The painting at 10% brightness, almost dark, with no main status text. LED off.
+The darkened painting with the centered title "The Night is Hidden / Connect the Star" and a large Connect button, matching the provided start-screen reference. LED off.
 
-The painting is inset within a neutral frame. The **Connect** control is in the top-left of the screen. All on-screen interface text uses **Inria Serif**. While idle, a small pressure indicator may be displayed.
+The painting fills the screen. The start title and **Connect** button are centered over a dark blue overlay. All on-screen interface text uses **Inria Serif**. The start screen appears on every page load and stays until **Connect** is clicked. On click, a previously allowed board connects without the port list; otherwise, the visitor chooses a board from the port list.
 
 ## 6. What are the numbers?
 
@@ -59,7 +59,7 @@ No. It always starts dark.
 - Buzzer on GPIO 21
 - Board code is in the `board` folder
 
-The web page is in `board/web/` and connects to the board with Web Serial in Chrome, with a **Connect** button. The page sends LED brightness and buzzer commands back to the board.
+The web page is in `board/web/` and connects to the board with Web Serial in Chrome. When **Connect** is clicked, it checks `navigator.serial.getPorts()` and opens a previously allowed board, or shows the port list if none has been allowed. The page sends LED brightness and buzzer commands back to the board.
 
 ## Design assets
 
@@ -68,9 +68,10 @@ The web page is in `board/web/` and connects to the board with Web Serial in Chr
 
 ## Clarified design decisions
 
-- The painting is inset with a neutral border rather than edge-to-edge.
-- The **Connect** button is placed in the top-left.
-- On laptop layouts, the painting fills the frame, preserving its aspect ratio and cropping only as needed.
+- The painting fills the screen, preserving its aspect ratio and cropping only as needed.
+- The first screen has a dark blue overlay, centered two-line title, and large rounded translucent **Connect** button, matching the provided reference.
+- The welcome screen remains visible on page load, including when a board has been allowed, until **Connect** is clicked.
+- On laptop layouts, the painting fills the viewport, preserving its aspect ratio and cropping only as needed.
 - At 390 px phone width (iPhone 16), the painting fills the screen height and shows its center, including the village and large swirl.
 - All on-screen text, including controls and errors, uses **Inria Serif**.
 - Never show a number on screen. An idle pressure indicator, if shown, is a soft glow that grows with pressure, not a number or a bar with numbers.

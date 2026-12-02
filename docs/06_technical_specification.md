@@ -29,7 +29,9 @@ The pressure module uses active-high behavior in the opposite direction from use
 ## Web Serial behavior
 
 - Web page files are in `board/web/`; the painting asset is `board/web/starry-night.jpg`.
-- Use `navigator.serial.requestPort()`.
+- On **Connect** click, use `navigator.serial.getPorts()` to open a previously allowed board without showing the picker.
+- If no allowed port exists, use `navigator.serial.requestPort()` to show the port picker.
+- Keep the start screen visible on every page load until a port opens successfully.
 - Open the selected port at 115200 baud.
 - Parse serial input line by line.
 - Enter fog whenever no valid data has arrived for 3 s, including when the port is disconnected.
