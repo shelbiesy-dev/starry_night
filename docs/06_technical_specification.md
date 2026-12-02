@@ -24,6 +24,7 @@ The pressure module uses active-high behavior in the opposite direction from use
   - off when idle/dark
   - 0.5 s blink during hard-pressure twinkle
   - breathing every 2 s in serial-loss state
+- The board also breathes its LED locally if no LED command arrives for 3 s, so the indication continues if the serial link drops while the board remains powered.
 
 ## Web Serial behavior
 
@@ -33,7 +34,9 @@ The pressure module uses active-high behavior in the opposite direction from use
 - Parse serial input line by line.
 - Enter fog whenever no valid data has arrived for 3 s, including when the port is disconnected.
 - Retry recovery checks once per second.
-- Send LED and buzzer commands to the board using a small, documented text protocol.
+- Send `LED:<0-255>` to set PWM brightness and `BEEP` to play the two-tone ding. Each command ends with a newline.
+- The board sends one decimal pressure value from 0 to 4095 per line.
+- Send an LED command at least once per second as a heartbeat; the board enters its local breathing pattern after 3 s without one.
 
 ## Timing model
 

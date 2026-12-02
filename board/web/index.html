@@ -1,72 +1,761 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Motion Sensor Test</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#262b31">
+  <title>Hold the Night</title>
   <style>
+    @font-face {
+      font-family: "Inria Serif";
+      src: url("fonts/inria-serif-regular.ttf") format("truetype");
+      font-style: normal;
+      font-weight: 400;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: "Inria Serif";
+      src: url("fonts/inria-serif-bold.ttf") format("truetype");
+      font-style: normal;
+      font-weight: 700;
+      font-display: swap;
+    }
+
+    :root {
+      color-scheme: dark;
+      font-family: "Inria Serif", Georgia, serif;
+      background: #262b31;
+      color: #f3eddb;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
     body {
-      font-family: sans-serif;
-      text-align: center;
-      background: #ffffff;
-      margin-top: 60px;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      margin: 0;
+      overflow: hidden;
     }
-    #circle {
-      width: 200px;
-      height: 200px;
+
+    body {
+      background:
+        radial-gradient(ellipse at 50% 42%, #4b5051 0%, #30363a 55%, #20252b 100%);
+    }
+
+    #stage {
+      position: fixed;
+      inset: clamp(12px, 2vw, 28px);
+      overflow: hidden;
+      background: #343839;
+      border: 1px solid rgb(226 218 197 / 38%);
+      box-shadow: 0 18px 70px rgb(0 0 0 / 34%);
+    }
+
+    #painting {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    #connect {
+      position: absolute;
+      z-index: 2;
+      top: 16px;
+      left: 16px;
+      min-height: 42px;
+      padding: 8px 17px;
+      border: 1px solid rgb(247 239 218 / 58%);
+      border-radius: 2px;
+      background: rgb(25 31 37 / 78%);
+      color: #f7f0df;
+      font: 400 16px/1.2 "Inria Serif", Georgia, serif;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      backdrop-filter: blur(7px);
+      transition: background-color 180ms ease, border-color 180ms ease;
+    }
+
+    #connect:hover:not(:disabled) {
+      background: rgb(52 62 68 / 92%);
+      border-color: #e7d8a6;
+    }
+
+    #connect:focus-visible {
+      outline: 2px solid #f4d781;
+      outline-offset: 3px;
+    }
+
+    #connect:disabled {
+      cursor: default;
+      opacity: 0.82;
+    }
+
+    #pressure-glow {
+      position: absolute;
+      z-index: 2;
+      right: 23px;
+      bottom: 23px;
+      width: 18px;
+      height: 18px;
       border-radius: 50%;
-      background: gray;
-      margin: 30px auto;
+      background: radial-gradient(circle, #fff5c7 0%, #e8ba52 24%, #d89c32 45%, transparent 74%);
+      opacity: 0;
+      filter: blur(1px);
+      pointer-events: none;
+      transform: scale(0.7);
+      transition: opacity 180ms ease, transform 180ms ease;
     }
-    button {
-      font-size: 18px;
-      padding: 10px 20px;
+
+    #message {
+      position: absolute;
+      z-index: 2;
+      right: 24px;
+      bottom: 24px;
+      left: 24px;
+      margin: 0 auto;
+      width: fit-content;
+      max-width: min(680px, calc(100% - 24px));
+      padding: 8px 15px;
+      color: #fbf5e6;
+      background: rgb(20 27 33 / 68%);
+      font: 400 clamp(15px, 2vw, 20px)/1.45 "Inria Serif", Georgia, serif;
+      text-align: center;
+      text-wrap: pretty;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 220ms ease;
+      text-shadow: 0 2px 12px rgb(0 0 0 / 65%);
+    }
+
+    #message.visible {
+      opacity: 1;
+    }
+
+    #credits {
+      position: absolute;
+      z-index: 3;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 28px;
+      background: rgb(38 32 25 / 25%);
+      color: #fff2d4;
+      text-align: center;
+      text-shadow: 0 2px 18px rgb(23 24 24 / 76%);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 350ms ease;
+    }
+
+    #credits.visible {
+      opacity: 1;
+    }
+
+    #credits-copy {
+      max-width: min(700px, 100%);
+      font-size: clamp(16px, 2.5vw, 25px);
+      line-height: 1.48;
+      white-space: pre-line;
+    }
+
+    #credits-copy strong {
+      display: block;
+      margin-bottom: 0.6em;
+      font-size: clamp(30px, 5vw, 54px);
+      font-weight: 700;
+      letter-spacing: 0.025em;
+    }
+
+    @media (max-width: 600px) {
+      #stage {
+        inset: 8px;
+      }
+
+      #connect {
+        top: 11px;
+        left: 11px;
+        min-height: 40px;
+        padding: 7px 13px;
+        font-size: 15px;
+      }
+
+      #pressure-glow {
+        right: 17px;
+        bottom: 18px;
+      }
+
+      #message {
+        bottom: 16px;
+        max-width: calc(100% - 30px);
+      }
+
+      #credits {
+        padding: 22px 18px;
+      }
+
+      #credits-copy {
+        font-size: clamp(15px, 4.1vw, 19px);
+        line-height: 1.42;
+      }
+
+      #credits-copy strong {
+        font-size: clamp(28px, 8vw, 38px);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+      }
     }
   </style>
 </head>
 <body>
-  <h1>Motion Sensor Test</h1>
-  <button id="connect">Connect to ESP32</button>
-  <div id="circle"></div>
-  <p id="status">Not connected</p>
+  <main id="stage">
+    <canvas id="painting" aria-label="Vincent van Gogh's Starry Night"></canvas>
+    <button id="connect" type="button">Connect</button>
+    <div id="pressure-glow" aria-hidden="true"></div>
+    <p id="message" role="status" aria-live="polite"></p>
+    <div id="credits" aria-hidden="true">
+      <div id="credits-copy">
+        <strong>Hold the Night</strong>
+        You stayed until morning.
+        Thank you for staying.
+
+        Painting: The Starry Night
+        Vincent van Gogh, 1889
+
+        Made by Seoyoung Chang
+        BDI310 Creative Coding, 2026
+      </div>
+    </div>
+  </main>
 
   <script>
-    const circle = document.getElementById("circle");
-    const statusText = document.getElementById("status");
+    "use strict";
 
-    document.getElementById("connect").onclick = async () => {
-      if (!("serial" in navigator)) {
-        statusText.textContent = "Please open this page in Chrome or Edge.";
+    const PRESS_THRESHOLD = 500;
+    const HARD_PRESS_THRESHOLD = 2500;
+    const FAULT_THRESHOLD = 4000;
+    const DATA_TIMEOUT_MS = 3000;
+    const canvas = document.querySelector("#painting");
+    const context = canvas.getContext("2d");
+    const connectButton = document.querySelector("#connect");
+    const message = document.querySelector("#message");
+    const pressureGlow = document.querySelector("#pressure-glow");
+    const credits = document.querySelector("#credits");
+    const painting = new Image();
+    const encoder = new TextEncoder();
+
+    let imageReady = false;
+    let imageFailed = false;
+    let brightness = 10;
+    let pressure = 0;
+    let lastValidDataAt = performance.now();
+    let lastFrameAt = performance.now();
+    let lastHealthCheckAt = lastFrameAt;
+    let pressureFaultStartedAt = null;
+    let pressureFault = false;
+    let fullBrightnessStartedAt = null;
+    let completionDingSent = false;
+    let mode = "night";
+    let modeStartedAt = 0;
+    let serialWriter = null;
+    let serialSession = 0;
+    let outputQueue = Promise.resolve();
+    let lastLedValue = -1;
+    let lastLedSentAt = 0;
+    let signalLost = false;
+    let notice = "";
+    let noticeUntil = 0;
+
+    function clamp(value, low, high) {
+      return Math.min(high, Math.max(low, value));
+    }
+
+    function smoothstep(start, end, value) {
+      const t = clamp((value - start) / (end - start), 0, 1);
+      return t * t * (3 - 2 * t);
+    }
+
+    function setMessage(text) {
+      message.textContent = text;
+      message.classList.toggle("visible", Boolean(text));
+    }
+
+    function showNotice(text) {
+      notice = text;
+      noticeUntil = performance.now() + 5000;
+    }
+
+    function isDataFresh(now) {
+      return now - lastValidDataAt < DATA_TIMEOUT_MS;
+    }
+
+    function sendBoardCommand(command) {
+      const writer = serialWriter;
+      if (!writer) return;
+
+      outputQueue = outputQueue
+        .then(() => writer.write(encoder.encode(`${command}\n`)))
+        .catch((error) => {
+          if (writer !== serialWriter) return;
+          console.error("Could not write to the board:", error);
+          showNotice("The board connection was interrupted. Reconnect the star.");
+        });
+    }
+
+    function playDing() {
+      sendBoardCommand("BEEP");
+    }
+
+    function updateLed(now, fresh) {
+      let output;
+      if (!fresh) {
+        const phase = (now % 2000) / 2000;
+        output = Math.round((0.5 - 0.5 * Math.cos(phase * Math.PI * 2)) * 120);
+      } else if (mode === "night" && brightness >= 100 && pressure >= HARD_PRESS_THRESHOLD) {
+        output = Math.floor(now / 500) % 2 === 0 ? 255 : 0;
+      } else {
+        output = Math.round(clamp((brightness - 10) / 90, 0, 1) * 255);
+      }
+
+      const changed = (output === 0 && lastLedValue !== 0) || Math.abs(output - lastLedValue) >= 4;
+      const heartbeatDue = now - lastLedSentAt >= 1000;
+      if ((changed && (now - lastLedSentAt >= 80 || lastLedValue < 0)) || heartbeatDue) {
+        sendBoardCommand(`LED:${output}`);
+        lastLedValue = output;
+        lastLedSentAt = now;
+      }
+    }
+
+    function updatePressureFeedback(fresh) {
+      const amount = fresh ? clamp(pressure / 3100, 0, 1) : 0;
+      pressureGlow.style.opacity = String(0.18 + amount * 0.82);
+      pressureGlow.style.transform = `scale(${0.68 + amount * 1.45})`;
+      pressureGlow.style.filter = `blur(${1 + amount * 4}px)`;
+    }
+
+    function updateStatus(now, fresh) {
+      if (now - lastHealthCheckAt >= 1000) {
+        lastHealthCheckAt = now;
+        signalLost = !fresh;
+      }
+
+      if (imageFailed) {
+        setMessage("The canvas is empty. Please reload.");
+      } else if (!("serial" in navigator)) {
+        setMessage("Please open this page in Chrome or Edge.");
+      } else if (signalLost) {
+        setMessage("The night is hidden. Connect the star.");
+      } else if (pressureFault) {
+        setMessage("The painting is unfinished. Check the sensor.");
+      } else if (now < noticeUntil) {
+        setMessage(notice);
+      } else {
+        setMessage("");
+      }
+    }
+
+    function updateFault(now, fresh) {
+      if (!fresh || pressure < FAULT_THRESHOLD) {
+        pressureFaultStartedAt = null;
+        pressureFault = false;
         return;
       }
 
-      // Pick the ESP32 port and open it (same speed as Serial.begin)
-      const port = await navigator.serial.requestPort();
-      await port.open({ baudRate: 115200 });
-      statusText.textContent = "Connected";
+      if (pressureFaultStartedAt === null) {
+        pressureFaultStartedAt = now;
+      }
+      pressureFault = now - pressureFaultStartedAt >= 30000;
+    }
 
-      const reader = port.readable.pipeThrough(new TextDecoderStream()).getReader();
+    function updateExperience(now, delta) {
+      const fresh = isDataFresh(now);
+      if (!fresh) pressure = 0;
+      updateFault(now, fresh);
+
+      if (mode === "night") {
+        if (fresh && pressure >= PRESS_THRESHOLD) {
+          brightness = Math.min(100, brightness + 5 * delta / 1000);
+        } else {
+          brightness = Math.max(10, brightness - 10 * delta / 1000);
+        }
+
+        if (brightness >= 100) {
+          if (fullBrightnessStartedAt === null) {
+            fullBrightnessStartedAt = now;
+            if (!completionDingSent) {
+              playDing();
+              completionDingSent = true;
+            }
+          }
+
+          if (fresh && pressure >= PRESS_THRESHOLD && now - fullBrightnessStartedAt >= 30000) {
+            mode = "morning";
+            modeStartedAt = now;
+            playDing();
+          }
+        } else {
+          fullBrightnessStartedAt = null;
+          completionDingSent = false;
+        }
+      } else if (mode === "morning" && now - modeStartedAt >= 15000) {
+        mode = "credits";
+        modeStartedAt = now;
+      } else if (mode === "credits" && now - modeStartedAt >= 10000) {
+        mode = "fade";
+        modeStartedAt = now;
+      } else if (mode === "fade" && now - modeStartedAt >= 2000) {
+        mode = "night";
+        modeStartedAt = now;
+        brightness = 10;
+        pressure = 0;
+        pressureFaultStartedAt = null;
+        pressureFault = false;
+        fullBrightnessStartedAt = null;
+        completionDingSent = false;
+      }
+
+      const creditVisible = mode === "credits" || mode === "fade";
+      credits.classList.toggle("visible", creditVisible);
+      credits.setAttribute("aria-hidden", String(!creditVisible));
+      updatePressureFeedback(fresh);
+      updateLed(now, fresh);
+      updateStatus(now, fresh);
+    }
+
+    function imagePlacement(width, height) {
+      const phoneLayout = window.matchMedia("(max-width: 600px)").matches;
+      const scale = phoneLayout
+        ? Math.max(width / painting.naturalWidth, height / painting.naturalHeight)
+        : Math.min(width / painting.naturalWidth, height / painting.naturalHeight);
+      const drawWidth = painting.naturalWidth * scale;
+      const drawHeight = painting.naturalHeight * scale;
+      return {
+        x: (width - drawWidth) / 2,
+        y: (height - drawHeight) / 2,
+        width: drawWidth,
+        height: drawHeight
+      };
+    }
+
+    function drawImageLayer(layout, filter, shiftX = 0) {
+      context.save();
+      context.filter = filter;
+      context.drawImage(
+        painting,
+        layout.x + shiftX,
+        layout.y,
+        layout.width,
+        layout.height
+      );
+      context.restore();
+    }
+
+    function drawRevealRegion(layout, alpha, filter, points, shiftX = 0) {
+      if (alpha <= 0) return;
+      context.save();
+      context.beginPath();
+      points.forEach(([x, y], index) => {
+        const pointX = layout.x + layout.width * x;
+        const pointY = layout.y + layout.height * y;
+        if (index === 0) context.moveTo(pointX, pointY);
+        else context.lineTo(pointX, pointY);
+      });
+      context.closePath();
+      context.clip();
+      context.globalAlpha = alpha;
+      drawImageLayer(layout, filter, shiftX);
+      context.restore();
+    }
+
+    function drawFallback(width, height) {
+      context.fillStyle = "#d9d4c7";
+      context.fillRect(0, 0, width, height);
+      context.strokeStyle = "rgb(67 77 79 / 48%)";
+      context.lineWidth = 2;
+      context.lineCap = "round";
+      const marks = [
+        [0.14, 0.70, 0.28, 0.64], [0.19, 0.72, 0.32, 0.68],
+        [0.59, 0.32, 0.76, 0.27], [0.64, 0.36, 0.80, 0.30],
+        [0.50, 0.82, 0.82, 0.78], [0.54, 0.86, 0.86, 0.82]
+      ];
+      for (const [x1, y1, x2, y2] of marks) {
+        context.beginPath();
+        context.moveTo(width * x1, height * y1);
+        context.quadraticCurveTo(width * ((x1 + x2) / 2), height * (y1 - 0.08), width * x2, height * y2);
+        context.stroke();
+      }
+    }
+
+    function drawTwinkle(layout, x, y, radius, alpha) {
+      const centerX = layout.x + layout.width * x;
+      const centerY = layout.y + layout.height * y;
+      const glow = context.createRadialGradient(centerX, centerY, 0, centerX, centerY, radius);
+      glow.addColorStop(0, `rgb(255 246 196 / ${alpha})`);
+      glow.addColorStop(0.25, `rgb(255 224 130 / ${alpha * 0.72})`);
+      glow.addColorStop(1, "rgb(255 207 94 / 0)");
+      context.fillStyle = glow;
+      context.beginPath();
+      context.arc(centerX, centerY, radius, 0, Math.PI * 2);
+      context.fill();
+    }
+
+    function drawTwinkles(layout, now) {
+      if (mode !== "night" || brightness < 100 || pressure < HARD_PRESS_THRESHOLD || Math.floor(now / 500) % 2 !== 0) {
+        return;
+      }
+
+      const stars = [
+        [0.11, 0.06], [0.23, 0.17], [0.35, 0.04], [0.48, 0.08],
+        [0.71, 0.08], [0.91, 0.17], [0.69, 0.34], [0.33, 0.49]
+      ];
+      const radius = Math.max(9, layout.width * 0.012);
+      for (const [x, y] of stars) drawTwinkle(layout, x, y, radius, 0.95);
+
+      const windows = [
+        [0.48, 0.91], [0.56, 0.93], [0.64, 0.91],
+        [0.72, 0.94], [0.81, 0.91], [0.90, 0.94]
+      ];
+      for (const [x, y] of windows) {
+        drawTwinkle(layout, x, y, Math.max(5, layout.width * 0.006), 0.85);
+      }
+    }
+
+    function drawMorning(layout, progress) {
+      context.save();
+      context.fillStyle = `rgba(230, 155, 67, ${0.08 + progress * 0.26})`;
+      context.fillRect(0, 0, canvas.clientWidth, canvas.clientHeight);
+
+      const sunX = layout.x + layout.width * 0.91;
+      const sunY = layout.y + layout.height * 0.17;
+      const sunRadius = layout.width * (0.025 + progress * 0.018);
+      const sun = context.createRadialGradient(sunX, sunY, sunRadius * 0.12, sunX, sunY, sunRadius * 2.1);
+      sun.addColorStop(0, `rgba(255, 241, 161, ${0.92 * progress})`);
+      sun.addColorStop(0.42, `rgba(255, 190, 76, ${0.72 * progress})`);
+      sun.addColorStop(1, "rgba(244, 154, 57, 0)");
+      context.fillStyle = sun;
+      context.beginPath();
+      context.arc(sunX, sunY, sunRadius * 2.1, 0, Math.PI * 2);
+      context.fill();
+      context.restore();
+    }
+
+    function render(now) {
+      const width = canvas.clientWidth;
+      const height = canvas.clientHeight;
+      if (!width || !height) return;
+
+      const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+      const targetWidth = Math.round(width * pixelRatio);
+      const targetHeight = Math.round(height * pixelRatio);
+      if (canvas.width !== targetWidth || canvas.height !== targetHeight) {
+        canvas.width = targetWidth;
+        canvas.height = targetHeight;
+      }
+
+      context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+      context.clearRect(0, 0, width, height);
+      context.fillStyle = "#343839";
+      context.fillRect(0, 0, width, height);
+
+      if (!imageReady) {
+        if (imageFailed) drawFallback(width, height);
+        return;
+      }
+
+      const layout = imagePlacement(width, height);
+      const filter = pressureFault
+        ? "grayscale(1) contrast(1.35) brightness(1.12)"
+        : "none";
+      const progress = clamp((brightness - 10) / 90, 0, 1);
+      const baseFilter = `brightness(${pressureFault ? 0.30 : 0.10})${pressureFault ? " grayscale(1) contrast(1.35)" : ""}`;
+      drawImageLayer(layout, baseFilter);
+
+      drawRevealRegion(
+        layout,
+        smoothstep(0, 0.36, progress),
+        filter,
+        [[0.35, 0.78], [0.98, 0.76], [1, 1], [0.36, 1]]
+      );
+      drawRevealRegion(
+        layout,
+        smoothstep(0.24, 0.68, progress),
+        filter,
+        [[0.16, 0.63], [1, 0.60], [1, 1], [0.16, 1]]
+      );
+
+      const fullLitElapsed = fullBrightnessStartedAt === null ? 0 : now - fullBrightnessStartedAt;
+      const drift = mode === "night" && fullBrightnessStartedAt !== null
+        ? Math.sin(fullLitElapsed / 5000) * 10
+        : 0;
+      drawRevealRegion(
+        layout,
+        smoothstep(0.52, 1, progress),
+        filter,
+        [[0, 0], [1, 0], [1, 0.68], [0, 0.72]],
+        drift
+      );
+
+      drawTwinkles(layout, now);
+      if (mode === "morning" || mode === "credits" || mode === "fade") {
+        drawMorning(layout, mode === "morning"
+          ? clamp((now - modeStartedAt) / 15000, 0, 1)
+          : 1);
+      }
+
+      if (!isDataFresh(now)) {
+        context.fillStyle = "rgba(180, 196, 197, 0.50)";
+        context.fillRect(0, 0, width, height);
+      }
+
+      if (mode === "fade") {
+        const fade = clamp((now - modeStartedAt) / 2000, 0, 1);
+        context.fillStyle = `rgba(0, 0, 0, ${fade})`;
+        context.fillRect(0, 0, width, height);
+        credits.style.opacity = String(1 - fade);
+      } else {
+        credits.style.opacity = "";
+      }
+    }
+
+    function frame(now) {
+      const delta = Math.max(0, now - lastFrameAt);
+      lastFrameAt = now;
+      updateExperience(now, delta);
+      render(now);
+      requestAnimationFrame(frame);
+    }
+
+    function acceptPressureLine(line) {
+      if (!/^\d{1,4}$/.test(line)) return;
+      const value = Number(line);
+      if (!Number.isInteger(value) || value < 0 || value > 4095) return;
+      pressure = value;
+      lastValidDataAt = performance.now();
+      signalLost = false;
+      noticeUntil = 0;
+    }
+
+    async function readSerial(port, reader, session) {
+      const decoder = new TextDecoder();
       let buffer = "";
-
-      // Read text from the ESP32 line by line
-      while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        buffer += value;
-        const lines = buffer.split("\n");
-        buffer = lines.pop();
-
-        for (const line of lines) {
-          const text = line.trim();
-          if (text === "motion") {
-            circle.style.background = "blue";
-            statusText.textContent = "Motion detected";
-          } else if (text === "still") {
-            circle.style.background = "red";
-            statusText.textContent = "No motion";
+      try {
+        while (session === serialSession) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split(/\r?\n/);
+          buffer = lines.pop() || "";
+          for (const line of lines) acceptPressureLine(line.trim());
+        }
+      } catch (error) {
+        if (session === serialSession) {
+          console.error("Serial read failed:", error);
+          showNotice("The board connection was interrupted. Reconnect the star.");
+        }
+      } finally {
+        reader.releaseLock();
+        if (session === serialSession) {
+          serialSession += 1;
+          const writer = serialWriter;
+          serialWriter = null;
+          if (writer) {
+            try {
+              writer.releaseLock();
+            } catch (error) {
+              console.error("Could not release the serial writer:", error);
+            }
+          }
+          connectButton.disabled = false;
+          connectButton.textContent = "Connect";
+          lastValidDataAt = performance.now() - DATA_TIMEOUT_MS;
+          signalLost = true;
+          try {
+            if (port.readable && !port.readable.locked && port.writable && !port.writable.locked) {
+              await port.close();
+            }
+          } catch (error) {
+            console.error("Could not close the serial port:", error);
           }
         }
       }
-    };
+    }
+
+    async function connectToBoard() {
+      if (!("serial" in navigator)) {
+        setMessage("Please open this page in Chrome or Edge.");
+        return;
+      }
+
+      connectButton.disabled = true;
+      let port;
+      try {
+        port = await navigator.serial.requestPort();
+        await port.open({ baudRate: 115200 });
+        if (!port.readable || !port.writable) {
+          throw new Error("The selected port does not expose readable and writable streams.");
+        }
+        const reader = port.readable.getReader();
+        serialWriter = port.writable.getWriter();
+        pressure = 0;
+        lastValidDataAt = performance.now();
+        lastHealthCheckAt = lastValidDataAt;
+        signalLost = false;
+        noticeUntil = 0;
+        lastLedValue = -1;
+        connectButton.textContent = "Connected";
+        const session = ++serialSession;
+        void readSerial(port, reader, session);
+      } catch (error) {
+        connectButton.disabled = false;
+        connectButton.textContent = "Connect";
+        if (error.name === "NotFoundError") {
+          showNotice("Port selection canceled.");
+        } else {
+          console.error("Could not connect to the board:", error);
+          showNotice("Could not connect to the star. Please try again.");
+          if (port && port.readable && !port.readable.locked && port.writable && !port.writable.locked) {
+            try {
+              await port.close();
+            } catch (closeError) {
+              console.error("Could not close the serial port:", closeError);
+            }
+          }
+        }
+      }
+    }
+
+    connectButton.addEventListener("click", connectToBoard);
+
+    painting.addEventListener("load", () => {
+      imageReady = true;
+      imageFailed = false;
+    });
+    painting.addEventListener("error", () => {
+      imageFailed = true;
+      imageReady = false;
+    });
+    painting.src = "starry-night.jpg";
+
+    window.addEventListener("resize", () => {
+      canvas.width = 0;
+      canvas.height = 0;
+    });
+
+    if (!("serial" in navigator)) {
+      setMessage("Please open this page in Chrome or Edge.");
+    }
+    requestAnimationFrame(frame);
   </script>
 </body>
 </html>
