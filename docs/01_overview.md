@@ -54,7 +54,13 @@ There is one pad, so only one press counts. A second person pressing too just ad
 ## 9. What happens when something goes wrong?
 
 - The painting image does not load: an empty canvas with a few brush marks, "The canvas is empty. Please reload."
-- No data from the board for 3 s (not connected, or the cable comes out): fog covers the sky, "The night is hidden. Connect the star." The LED breathes every 2 s. It checks again every 1 s.
+- No board (Error 2): fog covers the sky, "The night is hidden. Connect the star." This shows in three cases:
+  1. The visitor clicks **Connect**, but no board is connected, or they close the port list without choosing a board.
+  2. **Connect** tries the board that was allowed before (without the port list), but that board is not plugged in.
+  3. At any time after connecting, no data comes from the board for 3 s (for example, the USB cable is pulled out).
+  - While the fog shows, the **Connect** button stays visible so the visitor can try again. The LED breathes every 2 s. It checks again every 1 s.
+  - When the board is plugged back in, the page reconnects by itself (the `navigator.serial` `connect` event). When valid data comes again, the fog slowly clears (3 s) and the piece continues from the dark painting (10%).
+  - Not pressing the sensor is not an error: the board keeps sending 0, so no fog is shown just because nobody is pressing. The start screen before the first **Connect** click is never fogged.
 - Pressure stays at 4000 or more for 30 s: the painting turns into a pencil sketch, "The painting is unfinished. Check the sensor." It goes back to normal when pressure drops below 4000.
 
 ## 10. Does it keep anything after it is switched off?

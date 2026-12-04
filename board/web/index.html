@@ -81,6 +81,19 @@
       transform: translateY(16%);
     }
 
+    /* Fog (Error 2): the fog is drawn on the canvas; only Connect stays. */
+    #welcome.fog {
+      background: transparent;
+    }
+
+    #welcome.fog #welcome-title {
+      display: none;
+    }
+
+    #welcome.fog #welcome-content {
+      transform: none;
+    }
+
     #welcome-title {
       margin: 0 0 16px;
       color: #fff;
@@ -270,6 +283,8 @@
     const HARD_PRESS_THRESHOLD = 2500;
     const FAULT_THRESHOLD = 4000;
     const DATA_TIMEOUT_MS = 3000;
+    const FOG_IN_MS = 1000;
+    const FOG_CLEAR_MS = 3000;
     const NIGHT_MODE_AFTER_MS = 12000;
     const MORNING_AFTER_MS = 30000;
     const LET_GO_DELAY_MS = 10000;
@@ -413,15 +428,24 @@
     let hardPressStartedAt = 0;
     let lastShootingStarAt = 0;
     let serialWriter = null;
-    let authorizedPort = null;
+    let serialReader = null;
+    let serialReading = null;
     let serialSession = 0;
     let connectionAttempt = false;
+    // Error 2 (fog). connectTried is set once the first Connect attempt has
+    // finished, so the start screen is never fogged. choosingBoard is true
+    // while Connect is looking for a board (port list open). fogOn is set when
+    // a Connect attempt finds no board, or when no data has come for 3 s after
+    // that; only valid board data clears it. fogLevel fades the fog in and out.
+    let connectTried = false;
+    let choosingBoard = false;
+    let fogOn = false;
+    let fogLevel = 0;
     let outputQueue = Promise.resolve();
     let lastLedValue = -1;
     let lastLedSentAt = 0;
     let activeLedBlink = null;
     let hardPressWasDown = false;
-    let signalLost = false;
     let notice = "";
     let noticeUntil = 0;
     let skyFlowField = null;
@@ -518,16 +542,25 @@
     }
 
     function updateStatus(now, fresh) {
+      // Check once a second: after the first Connect attempt, 3 s without
+      // valid board data means the board is missing. Not pressing is not an
+      // error: the board still sends 0 every 50 ms.
       if (now - lastHealthCheckAt >= 1000) {
         lastHealthCheckAt = now;
-        signalLost = !fresh;
+        if (connectTried && !choosingBoard && !fresh) showFog();
       }
+
+      // Start screen until the first attempt; fog look (only Connect) while
+      // the fog is on; hidden while the board sends data.
+      welcome.hidden = connectTried && !fogOn;
+      welcome.classList.toggle("fog", connectTried && fogOn);
+      connectButton.disabled = choosingBoard;
 
       if (imageFailed) {
         setMessage("The canvas is empty. Please reload.");
       } else if (!("serial" in navigator)) {
         setMessage("Please open this page in Chrome or Edge.");
-      } else if (signalLost && authorizedPort) {
+      } else if (fogOn) {
         setMessage("The night is hidden. Connect the star.");
       } else if (pressureFault) {
         setMessage("The painting is unfinished. Check the sensor.");
@@ -798,6 +831,9 @@
       updatePressureFeedback(fresh);
       updateLed(now, fresh);
       updateStatus(now, fresh);
+      fogLevel = fogOn
+        ? Math.min(1, fogLevel + delta / FOG_IN_MS)
+        : Math.max(0, fogLevel - delta / FOG_CLEAR_MS);
     }
 
     function imagePlacement(width, height) {
@@ -1575,7 +1611,7 @@
         ? "grayscale(1) contrast(1.35) brightness(1.12)"
         : "none";
       const progress = clamp((brightness - 10) / 90, 0, 1);
-      const baseBrightness = pressureFault ? 0.30 : (welcome.hidden ? 0.10 : 0.34);
+      const baseBrightness = pressureFault ? 0.30 : (connectTried ? 0.10 : 0.34);
       const baseFilter = `brightness(${baseBrightness})${pressureFault ? " grayscale(1) contrast(1.35)" : ""}`;
       drawImageLayer(layout, baseFilter);
 
@@ -1627,8 +1663,8 @@
         context.fillRect(0, 0, width, height);
       }
 
-      if (!isDataFresh(now)) {
-        context.fillStyle = "rgba(180, 196, 197, 0.50)";
+      if (fogLevel > 0) {
+        context.fillStyle = `rgba(180, 196, 197, ${0.50 * fogLevel})`;
         context.fillRect(0, 0, width, height);
       }
 
@@ -1655,10 +1691,24 @@
       if (!/^\d{1,4}$/.test(line)) return;
       const value = Number(line);
       if (!Number.isInteger(value) || value < 0 || value > 4095) return;
+      if (fogOn) clearFog();
       pressure = value;
       lastValidDataAt = performance.now();
-      signalLost = false;
       noticeUntil = 0;
+    }
+
+    function showFog() {
+      if (fogOn) return;
+      fogOn = true;
+      console.log("[board] no board data — fog on, Connect shown");
+    }
+
+    // Valid data again: the fog slowly clears and the piece continues from
+    // the dark painting shown right after Connect.
+    function clearFog() {
+      fogOn = false;
+      resetToDarkStart(performance.now());
+      console.log("[board] board data back — fog clears, continue from the dark painting");
     }
 
     async function readSerial(port, reader, session) {
@@ -1691,8 +1741,8 @@
               console.error("Could not release the serial writer:", error);
             }
           }
-          lastValidDataAt = performance.now() - DATA_TIMEOUT_MS;
-          signalLost = true;
+          serialReader = null;
+          serialReading = null;
           try {
             if (port.readable && !port.readable.locked && port.writable && !port.writable.locked) {
               await port.close();
@@ -1714,14 +1764,16 @@
         }
         const reader = port.readable.getReader();
         serialWriter = port.writable.getWriter();
+        serialReader = reader;
         pressure = 0;
+        // Give the board 3 s to send data. If the fog is on, it stays on
+        // until valid data arrives.
         lastValidDataAt = performance.now();
         lastHealthCheckAt = lastValidDataAt;
-        signalLost = false;
         noticeUntil = 0;
         lastLedValue = -1;
         const session = ++serialSession;
-        void readSerial(port, reader, session);
+        serialReading = readSerial(port, reader, session);
         return true;
       } catch (error) {
         console.error("Could not connect to the board:", error);
@@ -1739,37 +1791,59 @@
       }
     }
 
+    // Close a port that is open but sends nothing, so Connect can try again.
+    async function closeSerial() {
+      const reader = serialReader;
+      const reading = serialReading;
+      if (!reader) return;
+      try {
+        await reader.cancel();
+      } catch (error) {
+        console.error("Could not stop reading from the board:", error);
+      }
+      await reading;
+    }
+
     async function connectToBoard() {
       if (!("serial" in navigator)) {
         setMessage("Please open this page in Chrome or Edge.");
         return;
       }
+      if (choosingBoard) return;
 
+      choosingBoard = true;
       connectButton.disabled = true;
       try {
+        await closeSerial();
         const ports = await navigator.serial.getPorts();
-        authorizedPort = ports[0] || await navigator.serial.requestPort();
-        if (await openAuthorizedPort(authorizedPort)) {
-          welcome.hidden = true;
-        } else {
-          connectButton.disabled = false;
-        }
+        const port = ports[0] || await navigator.serial.requestPort();
+        await openAuthorizedPort(port);
       } catch (error) {
-        connectButton.disabled = false;
         if (error.name === "NotFoundError") {
           showNotice("Port selection canceled.");
         } else {
           console.error("Could not select the board:", error);
           showNotice("Could not connect to the star. Please try again.");
         }
+      } finally {
+        choosingBoard = false;
+        connectTried = true;
+        // No board, port list closed without a choice, or the allowed board
+        // is not plugged in: show the fog with Connect.
+        if (!serialWriter) showFog();
       }
     }
 
     connectButton.addEventListener("click", connectToBoard);
 
     if ("serial" in navigator) {
+      // A board this page may use was plugged in: if no board is open, try it
+      // straight away. Never before the first Connect click.
       navigator.serial.addEventListener("connect", (event) => {
-        if (event.port === authorizedPort) void openAuthorizedPort(event.port);
+        if (connectTried && !choosingBoard && !serialWriter) {
+          console.log("[board] board plugged in — reconnecting");
+          void openAuthorizedPort(event.port);
+        }
       });
     }
 

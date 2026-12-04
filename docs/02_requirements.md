@@ -26,6 +26,7 @@
 | FR-15a | Log every ending state change to the browser console with the state name and its timing in seconds. |
 | FR-16 | Never display a number on screen; an optional pressure indicator is a soft glow that grows with pressure, not a number or numbered bar. |
 | FR-17 | Handle missing image, missing serial data, and sustained pressure values of 4000 or more. |
+| FR-17a | Error 2 (fog): show the fog over the sky with "The night is hidden. Connect the star." when (1) **Connect** is clicked but no board is connected or the port list is closed without a choice, (2) **Connect** tries the previously allowed board but it is not plugged in, or (3) at any time after connecting, no valid data arrives for 3 s. While the fog shows, keep the **Connect** button visible. When an allowed board is plugged in, reconnect automatically using the `navigator.serial` `connect` event. When valid data arrives again, clear the fog slowly (3 s) and continue from the dark painting at 10%. Pressure below 500 is not an error and never shows fog; the start screen before the first **Connect** click is never fogged. |
 | FR-18 | Idle reset, everywhere in the piece: whenever the screen has faded to dark (letting go while lighting up until back at 10%, fully black in night mode, or fully black during SUNRISE or MORNING_HOLD), start a 10 s idle timer. If pressure stays below 500 for those 10 s, reset everything to the dark screen shown right after Connect: 10% brightness, no stars, no night mode, no morning progress, all timers cleared, LED off. Keep the board connected; do not show the start screen or the Connect button again. Log `IDLE RESET` to the console. Pressure of 500 or more before the 10 s end cancels the timer and the piece continues as before. |
 
 ## Non-functional requirements
@@ -34,7 +35,7 @@
 - At phone width, fill the screen height with the painting and show its center, including the village and large swirl.
 - Smooth visual changes should avoid distracting abrupt transitions.
 - Pressure readings and drawing updates must remain synchronized at a usable frame rate.
-- Serial handling must continue after transient reads and must recover after reconnect.
+- Serial handling must continue after transient reads and must recover after reconnect, including reconnecting by itself when the board is plugged back in.
 - The experience must start with no persistent state.
 - The interface must remain understandable without instructions on the idle canvas.
 

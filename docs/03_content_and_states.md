@@ -8,7 +8,7 @@
 | Connection in progress | Keep the start screen visible while reusing an allowed port or showing the port picker |
 | Unsupported browser | "Please open this page in Chrome or Edge." |
 | Serial image failure | "The canvas is empty. Please reload." |
-| Lost board data | "The night is hidden. Connect the star." |
+| No board / lost board data (Error 2, fog) | "The night is hidden. Connect the star." with the **Connect** button |
 | Pressure fault | "The painting is unfinished. Check the sensor." |
 | Morning credits | Credits from the approved copy in `01_overview.md` |
 
@@ -27,13 +27,19 @@ Typography: **Inria Serif** for all interface text.
 - On **Connect** click, query `navigator.serial.getPorts()` and open a previously allowed port; only request a port if none is allowed.
 - Hide the welcome overlay only after the port opens successfully; use 10% brightness as the interactive idle level.
 
-### 2. Disconnected
+### 2. Disconnected (Error 2, fog)
 
-- Keep the centered start screen and **Connect** button visible until a successful connection.
+- Keep the centered start screen and **Connect** button visible until the first **Connect** attempt. The start screen itself is never fogged.
 - If an allowed board exists, connect to it on click without opening the port picker.
 - Otherwise, show the port picker on click.
-- A lost-data state is detected only after three seconds without a valid board reading.
-- Fog is shown over the painting.
+- Fog is shown over the painting (the dark painting at 10%), with "The night is hidden. Connect the star.", in three cases:
+  1. **Connect** is clicked, but no board is connected, or the port list is closed without choosing a board.
+  2. **Connect** tries the previously allowed board, but it is not plugged in.
+  3. At any time after connecting, no valid board reading arrives for three seconds (for example, the USB cable is pulled out).
+- While the fog shows, the start title is hidden and the **Connect** button stays visible so the visitor can try again.
+- When an allowed board is plugged back in, the page reconnects by itself (`navigator.serial` `connect` event).
+- When valid data arrives again, the fog slowly clears (3 s) and the piece continues from the dark painting at 10%.
+- Not pressing is not an error: the board keeps sending 0, so pressure below 500 never shows fog.
 - Board LED breathes on a two-second cycle.
 - Check for new readings every second.
 

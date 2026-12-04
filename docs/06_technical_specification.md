@@ -34,7 +34,10 @@ The pressure module uses active-high behavior in the opposite direction from use
 - Keep the start screen visible on every page load until a port opens successfully.
 - Open the selected port at 115200 baud.
 - Parse serial input line by line.
-- Enter fog whenever no valid data has arrived for 3 s, including when the port is disconnected.
+- Error 2 (fog, `fogOn`): after the first **Connect** attempt has finished (`connectTried`), enter fog when (1) the attempt ends without an open port — no board, the port list closed (`NotFoundError`), or the allowed board not plugged in / failing to open — or (2) the once-a-second check finds no valid data for 3 s (`DATA_TIMEOUT_MS`), e.g. after the cable is pulled out. Before the first attempt and while the port list is open (`choosingBoard`), no fog is shown. The board sends a value every 50 ms even when nobody presses, so pressure below 500 never causes fog.
+- During the fog the welcome overlay gets the `fog` class: the title and blue overlay are hidden and **Connect** stays visible. Clicking it closes a port that is open but silent, then tries again (`getPorts()` first, then the port list).
+- `navigator.serial` `connect` event: after the first attempt, when no port is open, open the plugged-in board automatically.
+- Only a valid pressure line clears the fog. It then resets to the dark painting (`resetToDarkStart`: 10%, no stars, no night mode, no morning progress) and `fogLevel` fades from 1 to 0 over 3 s (`FOG_CLEAR_MS`); the fog fades in over 1 s (`FOG_IN_MS`). The console logs `[board] …` lines for fog on, reconnecting and data back.
 - Retry recovery checks once per second.
 - Send `LED:<0-255>` to set PWM brightness and `BEEP` to play the two-tone ding. Each command ends with a newline.
 - The board sends one decimal pressure value from 0 to 4095 per line.
@@ -79,6 +82,7 @@ The web page should distinguish:
 - Port opened
 - Port disconnected
 - No data for 3 s
+- Board plugged back in (`connect` event, reconnect automatically)
 - Valid data restored
 
-When valid data returns, clear the serial-loss state.
+Port selection canceled, a port that fails to open, and no data for 3 s all show Error 2 (fog). When valid data returns, clear the fog slowly and continue from the dark painting.

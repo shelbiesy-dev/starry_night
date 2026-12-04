@@ -10,6 +10,8 @@ START
 
   show the start screen
   WAIT until the visitor clicks Connect
+  IF no board is found
+      show Error 2 (see Question 2)
   show the dark painting at 10% brightness
   LED off
 
@@ -17,11 +19,15 @@ START
 EVERY 50 ms
   read pressure from the sensor (0 to 4095)
 
-  // Question 2
-  IF no data from the board for 3 seconds
+  // Question 2 (not pressing is NOT an error: the board still sends 0)
+  IF Connect found no board (none connected, port list closed, or the allowed board is not plugged in)
+     OR no data from the board for 3 seconds after connecting
       show Error 2: fog over the sky, "The night is hidden. Connect the star."
+      keep the Connect button visible so the visitor can try again
       LED breathes every 2 seconds
       check again every 1 second
+      WHEN the board is plugged back in: reconnect by itself
+      WHEN valid data comes again: the fog slowly clears, continue from the dark painting (10%)
       SKIP the rest
 
   // Question 3

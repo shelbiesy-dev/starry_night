@@ -64,7 +64,9 @@ One rule for the whole piece:
 
 ## Error recovery
 
-- Serial loss: enter fog immediately after 3 s with no valid data.
-- Reconnect: recover as soon as board data arrives again.
+- No board (Error 2): enter fog when **Connect** finds no board (none connected, port list closed without a choice, or the previously allowed board not plugged in), and at any time after connecting when 3 s pass with no valid data. The **Connect** button stays visible during the fog.
+- Not pressing is not an error: pressure below 500 never shows fog.
+- Reconnect: when an allowed board is plugged back in, reconnect automatically (`navigator.serial` `connect` event). Clicking **Connect** during the fog also tries again.
+- Recover as soon as valid board data arrives again: the fog slowly clears over 3 s and the piece continues from the dark painting at 10%.
 - Pressure fault: remain in sketch state until pressure drops below 4000.
 - Image failure: leave the fallback visible until a reload or successful reinitialization.

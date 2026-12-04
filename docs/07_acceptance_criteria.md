@@ -63,10 +63,16 @@
 ## Errors
 
 - [ ] Missing image shows the empty-canvas fallback and reload copy.
-- [ ] No valid board data for 3 s shows fog and "The night is hidden. Connect the star."
+- [ ] Clicking Connect with no board connected, or closing the port list without choosing a board, shows fog and "The night is hidden. Connect the star."
+- [ ] Clicking Connect when the previously allowed board is not plugged in shows the fog.
+- [ ] At any time after connecting, no valid board data for 3 s (e.g. the USB cable pulled out) shows the fog.
+- [ ] While the fog shows, the Connect button is visible and clicking it tries again.
+- [ ] The start screen before the first Connect click is never fogged.
+- [ ] Not pressing the sensor never shows fog.
+- [ ] Plugging the board back in reconnects automatically without clicking Connect.
+- [ ] When valid data comes again, the fog slowly clears and the piece continues from the dark painting at 10%.
 - [ ] Serial-loss LED breathes every 2 s.
 - [ ] The page checks for recovery every 1 s.
-- [ ] Valid data after recovery removes fog.
 - [ ] Pressure at or above 4000 for 30 s displays the pencil sketch and pressure-fault copy.
 - [ ] The pencil state ends when pressure falls below 4000.
 
